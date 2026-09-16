@@ -1451,6 +1451,7 @@ export default function SportApp() {
       const nextWeightLogs = { ...weightLogs, [exId]: nextHistory };
       setWeightLogs(nextWeightLogs);
       persist(STORAGE_KEY_WEIGHTLOGS, nextWeightLogs);
+      syncMemberProgress({ weightLogs: nextWeightLogs });
     }
     // Lance automatiquement le chrono de repos, sauf pour les exercices sans
     // repos défini (cardio/mobilité en minutes, ex.rest === "—").
@@ -1477,6 +1478,7 @@ export default function SportApp() {
     const nextWeightLogs = { ...weightLogs, [exId]: nextHistory };
     setWeightLogs(nextWeightLogs);
     persist(STORAGE_KEY_WEIGHTLOGS, nextWeightLogs);
+    syncMemberProgress({ weightLogs: nextWeightLogs });
   };
 
   const resetSet = (exId) => {
@@ -1537,6 +1539,7 @@ export default function SportApp() {
     const next = [...validatedDays, todayISO()];
     setValidatedDays(next);
     persist(STORAGE_KEY_VALIDATED, next);
+    syncMemberProgress({ validatedDays: next });
 
     // Vérifie si valider aujourd'hui fait franchir un palier de série.
     const newStreak = computeStreakFrom(next);
@@ -1611,6 +1614,41 @@ export default function SportApp() {
   // programmed) doesn't break the chain; a training day only keeps it alive
   // if it was explicitly validated.
   const computeStreak = () => computeStreakFrom(validatedDays);
+
+  // Fait remonter un résumé de progression vers Supabase, pour que le coach
+  // le voie depuis l'espace admin — uniquement si cet appareil appartient à
+  // un membre invité (memberCode) et que Supabase est configuré.
+  const syncMemberProgress = async (overrides = {}) => {
+    if (!memberCode || !SUPABASE_CONFIGURED) return;
+    try {
+      const validatedList = overrides.validatedDays || validatedDays;
+      const weightLogsNow = overrides.weightLogs || weightLogs;
+      const streakNow = computeStreakFrom(validatedList);
+      const lastValidated = validatedList.slice().sort().pop() || null;
+      const todayBlock = program.find((b) => b.weekday === todayWeekdayFR());
+      const summary = [];
+      program.forEach((block) => {
+        block.exercises.forEach((ex) => {
+          const history = weightLogsNow[ex.id];
+          if (history && history.length) {
+            const last = history[history.length - 1];
+            summary.push({ name: ex.name, weight: last.weight, date: last.date });
+          }
+        });
+      });
+      summary.sort((a, b) => (a.date < b.date ? 1 : -1));
+      await supabaseRequest(`/rest/v1/members?invite_code=eq.${encodeURIComponent(memberCode)}`, {
+        method: "PATCH",
+        body: {
+          streak: streakNow,
+          last_validated_date: lastValidated,
+          last_session_group: todayBlock ? todayBlock.group : null,
+          progress_summary: summary.slice(0, 12),
+          progress_updated_at: new Date().toISOString(),
+        },
+      });
+    } catch (e) {}
+  };
 
   if (loading) {
     return (
@@ -2817,6 +2855,47 @@ function AdminLoginView({ onLoggedIn }) {
 }
 
 // ---------- Panneau admin : liste des membres, invitation, programme, PDF ----------
+// Résumé de progression d'un membre, tel que remonté automatiquement par
+// son téléphone (streak, dernière séance, derniers poids par exercice).
+function MemberProgress({ member }) {
+  if (!member.progress_updated_at) {
+    return (
+      <div style={{ marginTop: 8, fontFamily: "Inter", fontSize: 11, color: "var(--text-muted)", fontStyle: "italic" }}>
+        Pas encore de données — {member.name} n'a pas ouvert son lien ou n'a rien validé.
+      </div>
+    );
+  }
+  const summary = member.progress_summary || [];
+  return (
+    <div style={{ marginTop: 8, background: "var(--surface-raised)", borderRadius: 10, padding: "10px 12px" }}>
+      <div style={{ display: "flex", gap: 14, marginBottom: summary.length ? 8 : 0 }}>
+        <span style={{ fontFamily: "Inter", fontSize: 11.5, color: "var(--text)" }}>
+          🔥 <strong>{member.streak || 0}</strong> jour{(member.streak || 0) > 1 ? "s" : ""}
+        </span>
+        {member.last_session_group && (
+          <span style={{ fontFamily: "Inter", fontSize: 11.5, color: "var(--text-muted)" }}>
+            Dernier : {member.last_session_group}
+          </span>
+        )}
+        {member.last_validated_date && (
+          <span style={{ fontFamily: "Inter", fontSize: 11.5, color: "var(--text-muted)" }}>
+            le {member.last_validated_date}
+          </span>
+        )}
+      </div>
+      {summary.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {summary.slice(0, 6).map((s, i) => (
+            <span key={i} style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 10, color: "var(--accent)", background: "rgba(243,113,33,0.12)", borderRadius: 8, padding: "3px 8px" }}>
+              {s.name} · {s.weight}kg
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AdminPanelView({ token, onLogout }) {
   const [members, setMembers] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
@@ -2952,6 +3031,8 @@ function AdminPanelView({ token, onLogout }) {
                 Supprimer
               </button>
             </div>
+
+            <MemberProgress member={m} />
 
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
               {[
