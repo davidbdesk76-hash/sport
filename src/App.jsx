@@ -392,6 +392,30 @@ const EXERCISE_ICON_MAP = {
   "Leg Extension": "leg_extension",
   "Cardio": "cardio",
   "Mobilité légère": "plank",
+  "Handstand contre un mur": "bodyweight",
+  "Muscle-up": "cable_high",
+  "Rowing machine unilatéral": "cable_low",
+  "Rowing bas machine": "cable_low",
+  "Curl pupitre": "dumbbell",
+  "Développé couché barre": "bench_flat",
+  "Chest press": "bench_flat",
+  "Pec fly": "pec_deck",
+  "Extension triceps unilatérale poulie": "cable_high",
+  "Pushdown corde": "cable_high",
+  "Squat barre": "squat_rack",
+  "Presse à cuisses inclinée": "leg_press",
+  "Tapis de course": "treadmill",
+  "Cardio — 2e appareil": "cardio",
+  "Cardio — 3e appareil": "cardio",
+  "Crunch contrôlé": "plank",
+  "Relevés de genoux": "leg_raise",
+  "Reverse crunch": "leg_raise",
+  "Dead bug": "plank",
+  "Planche avant": "plank",
+  "Planche latérale": "plank",
+  "Mountain climbers contrôlés": "plank",
+  "Toucher de talons alterné": "plank",
+  "Hollow hold adapté": "plank",
 };
 
 function getExerciseIcon(name, group) {
@@ -450,6 +474,30 @@ const EXERCISE_MUSCLES = {
   "Leg Curl": { primary: ["Ischio-jambiers"], secondary: [] },
   "Leg Extension": { primary: ["Quadriceps"], secondary: [] },
   "Mobilité légère": { primary: ["Mobilité articulaire"], secondary: [] },
+  "Handstand contre un mur": { primary: ["Épaules", "Triceps"], secondary: ["Gainage", "Trapèzes"] },
+  "Muscle-up": { primary: ["Grand dorsal", "Triceps"], secondary: ["Biceps", "Pectoraux", "Gainage"] },
+  "Rowing machine unilatéral": { primary: ["Grand dorsal", "Trapèzes moyen"], secondary: ["Biceps", "Deltoïde postérieur"] },
+  "Rowing bas machine": { primary: ["Grand dorsal", "Trapèzes moyen"], secondary: ["Biceps"] },
+  "Curl pupitre": { primary: ["Biceps"], secondary: ["Brachial"] },
+  "Développé couché barre": { primary: ["Grand pectoral"], secondary: ["Triceps", "Deltoïde antérieur"] },
+  "Chest press": { primary: ["Grand pectoral"], secondary: ["Triceps", "Deltoïde antérieur"] },
+  "Pec fly": { primary: ["Grand pectoral"], secondary: ["Deltoïde antérieur"] },
+  "Extension triceps unilatérale poulie": { primary: ["Triceps"], secondary: [] },
+  "Pushdown corde": { primary: ["Triceps"], secondary: [] },
+  "Squat barre": { primary: ["Quadriceps", "Fessiers"], secondary: ["Ischio-jambiers", "Gainage"] },
+  "Presse à cuisses inclinée": { primary: ["Quadriceps", "Fessiers"], secondary: ["Ischio-jambiers"] },
+  "Tapis de course": { primary: ["Quadriceps", "Mollets"], secondary: ["Cardio"] },
+  "Cardio — 2e appareil": { primary: ["Cardio"], secondary: [] },
+  "Cardio — 3e appareil": { primary: ["Cardio"], secondary: [] },
+  "Crunch contrôlé": { primary: ["Grand droit (abdos)"], secondary: [] },
+  "Relevés de genoux": { primary: ["Abdos bas"], secondary: ["Fléchisseurs de hanche"] },
+  "Reverse crunch": { primary: ["Abdos bas"], secondary: ["Grand droit (abdos)"] },
+  "Dead bug": { primary: ["Transverse", "Grand droit"], secondary: ["Lombaires"] },
+  "Planche avant": { primary: ["Transverse", "Grand droit"], secondary: ["Lombaires"] },
+  "Planche latérale": { primary: ["Obliques"], secondary: ["Transverse"] },
+  "Mountain climbers contrôlés": { primary: ["Abdos", "Transverse"], secondary: ["Cardio", "Épaules"] },
+  "Toucher de talons alterné": { primary: ["Obliques"], secondary: ["Grand droit (abdos)"] },
+  "Hollow hold adapté": { primary: ["Grand droit (abdos)", "Transverse"], secondary: ["Fléchisseurs de hanche"] },
 };
 
 const GROUP_FALLBACK_MUSCLES = {
@@ -488,78 +536,43 @@ function MachineThumb({ group, name, size = 40 }) {
 
 // ---------- Exercise library, grouped by muscle group ----------
 const EXERCISE_LIBRARY = {
-  "Pecs & Triceps": ["Développé couché assisté", "Développé incliné", "Butterfly", "Extension triceps", "Dips assisté", "Écarté haltères"],
-  "Dos & Biceps": ["Tirage vertical", "Rowing barre", "Tirage horizontal", "Curl biceps haltères", "Curl marteau", "Rowing haltère"],
-  "Jambes": ["Squats", "Presse à cuisses", "Leg extension", "Leg curl", "Fentes avant", "Mollets debout"],
+  "Pecs & Triceps": ["Dips", "Développé couché barre", "Chest press", "Pec fly", "Extension triceps unilatérale poulie", "Pushdown corde", "Développé couché assisté", "Développé incliné", "Butterfly", "Extension triceps", "Dips assisté", "Écarté haltères"],
+  "Dos & Biceps": ["Tractions", "Rowing machine unilatéral", "Rowing bas machine", "Curl pupitre", "Tirage vertical", "Rowing barre", "Tirage horizontal", "Curl biceps haltères", "Curl marteau", "Rowing haltère"],
+  "Jambes": ["Squat barre", "Presse à cuisses inclinée", "Squats", "Presse à cuisses", "Leg extension", "Leg curl", "Fentes avant", "Mollets debout"],
   "Épaules": ["Développé militaire haltères", "Élévations latérales", "Élévations frontales", "Oiseau poulie"],
   "Abdos": ["Gainage planche", "Crunch", "Relevé de jambes", "Gainage latéral"],
   "Cardio": ["Corde à sauter", "Vélo elliptique", "Course tapis", "Burpees"],
 };
 
-// ---------- Default week, as specified ----------
-const DEFAULT_PROGRAM = [
-  {
-    id: "p1",
-    weekday: "Lundi",
-    group: "Pecs & Triceps",
-    exercises: [
-      { id: "e1", name: "Développé couché assisté", sets: 4, reps: "10" },
-      { id: "e2", name: "Développé incliné", sets: 3, reps: "10" },
-      { id: "e3", name: "Butterfly", sets: 3, reps: "12" },
-      { id: "e4", name: "Extension triceps", sets: 3, reps: "15" },
-      { id: "e4b", name: "Dips assisté", sets: 3, reps: "12" },
-    ],
-  },
-  {
-    id: "p2",
-    weekday: "Mercredi",
-    group: "Dos & Biceps",
-    exercises: [
-      { id: "e5", name: "Tirage vertical", sets: 4, reps: "10" },
-      { id: "e6", name: "Rowing barre", sets: 3, reps: "10" },
-      { id: "e7", name: "Curl biceps haltères", sets: 3, reps: "12" },
-      { id: "e8", name: "Curl marteau", sets: 3, reps: "12" },
-    ],
-  },
-  {
-    id: "p3",
-    weekday: "Jeudi",
-    group: "Jambes",
-    exercises: [
-      { id: "e9", name: "Squats", sets: 4, reps: "12" },
-      { id: "e10", name: "Presse à cuisses", sets: 4, reps: "12" },
-      { id: "e11", name: "Leg extension", sets: 3, reps: "15" },
-      { id: "e12", name: "Mollets debout", sets: 4, reps: "20" },
-    ],
-  },
-  {
-    id: "p4",
-    weekday: "Samedi",
-    group: "Dos & Biceps",
-    exercises: [
-      { id: "e13", name: "Tirage horizontal", sets: 4, reps: "10" },
-      { id: "e14", name: "Rowing haltère", sets: 3, reps: "12" },
-      { id: "e15", name: "Curl biceps haltères", sets: 3, reps: "12" },
-      { id: "e16", name: "Curl marteau", sets: 3, reps: "12" },
-    ],
-  },
-];
-// Mardi, Vendredi, Dimanche : repos (aucun bloc = jour de repos)
+// ---------- Semaine par défaut : le cycle 2 du PDF (défini plus bas) ----------
+// (fonction pour pouvoir utiliser NATHAN_PROGRAM, déclaré après)
+const getDefaultProgram = () => NATHAN_PROGRAM.map((b) => ({ ...b, exercises: b.exercises.map((ex) => ({ ...ex })) }));
 
-// ---------- Programme de Nathan — cycle de 6 semaines, 4 séances/semaine ----------
-// Réparti Lundi / Mercredi / Vendredi / Dimanche pour éviter au maximum deux
-// jours d'entraînement consécutifs, comme demandé dans le programme.
+// ---------- Programme de Nathan — CYCLE 2 (PDF "Programme cycle deux") ----------
+// Cycle de 8 semaines, 4 séances : Lundi Pull, Mercredi Push, Jeudi Jambes,
+// Samedi Cardio/Abdos (repos mardi, vendredi et dimanche, comme avant). Les exercices déjà présents au cycle 1 gardent le même
+// id (n1, n2…) pour que l'historique des charges continue sans coupure.
+const PROGRAM_CYCLE = 2;
+// Révision du programme installé sur les téléphones : à augmenter à chaque
+// changement des programmes intégrés pour qu'ils soient remplacés une fois.
+const PROGRAM_REVISION = 5;
+const PRIORITY_RULE = "Plus de 12 reps propres sur les 4 séries = +2,5 kg de lest ; 8 à 12 = garder le même lest ; moins de 8 = retirer 2,5 kg.";
+const LOAD_RULE = "Les 4 séries au-dessus de 12 reps propres → augmenter la charge. Sous 8 reps → la baisser.";
+// simple: true → pas de tableau, juste un bouton "Valider".
+const MUSCLE_UP = { name: "Muscle-up", sets: 1, reps: "Technique", rest: "—", simple: true, note: "Au début de la séance, après l'échauffement. Pratique technique, sans aller à l'épuisement." };
+
 const NATHAN_INFO = {
-  title: "Programme de NathanFourmi",
-  cycle: "Cycle de 6 semaines • 4 séances par semaine",
-  objectif: "Prise de masse musculaire + progression en callisthénie, avec un travail régulier du Handstand et du Muscle Up.",
+  title: "Programme de NathanFourmi — Cycle 2",
+  cycle: "Cycle de 8 semaines • 4 séances par semaine",
+  objectif: "Hypertrophie, force et progression en calisthénie (muscle-up).",
   consignes: [
-    { label: "Échauffement", text: "Avant chaque séance : échauffement articulaire puis cardio léger ≤ 10 min, à basse intensité." },
-    { label: "Progression", text: "4 séries, objectif 8–12 reps. <8 reps → diminuer la charge. 8–12 → garder. >12 → augmenter progressivement. Se rapprocher de l'échec avec une technique propre." },
-    { label: "Repos", text: "1 min 30 entre CHAQUE série." },
-    { label: "Callisthénie", text: "Handstand : 15 min avant chaque séance. Muscle Up : 1–2 fois/semaine, idéalement frais." },
-    { label: "Technique", text: "Pour le squat : envoyer une vidéo afin de vérifier la forme avant d'ajouter de la charge." },
-    { label: "Matériel", text: "La machine à triceps reste à confirmer. Si elle n'existe pas, un autre exercice sera défini." },
+    { label: "Séries", text: "4 séries de travail par exercice, 8 à 12 répétitions. Les séries d'échauffement ne comptent pas." },
+    { label: "Progression", text: "Quand les 4 séries dépassent 12 répétitions propres, augmente la charge. Si tu passes sous 8 répétitions, baisse-la." },
+    { label: "Repos", text: "1 min 30 à 2 min. Prends plus de temps si nécessaire pour récupérer et garder une bonne technique." },
+    { label: "Technique", text: "Priorité à l'amplitude maîtrisée, à la posture et aux répétitions propres. Tu peux envoyer des vidéos pour vérifier ta posture." },
+    { label: "Tractions et dips", text: "4 séries en priorité après l'échauffement. " + PRIORITY_RULE + " Lest seulement une fois le mouvement strict bien maîtrisé." },
+    { label: "Muscle-up", text: "2 à 3 fois par semaine, au début des séances Pull et Cardio/Abdos. 10 à 15 minutes de technique, sans aller à l'épuisement." },
+    { label: "Douleur", text: "Si une douleur apparaît, arrête l'exercice et adapte-le. Ne sacrifie jamais la technique pour augmenter la charge." },
   ],
 };
 
@@ -569,12 +582,15 @@ const NATHAN_PROGRAM = [
     weekday: "Lundi",
     group: "Dos & Biceps",
     nathan: true,
+    cycle: PROGRAM_CYCLE,
     exercises: [
-      { id: "n1", name: "Tractions", sets: 4, reps: "8-12", rest: "1 min 30", note: "Minimum 6 reps. Si trop difficile : élastique jusqu'à 30 kg d'assistance. Si insuffisant : australiennes." },
-      { id: "n2", name: "Tirage vertical", sets: 4, reps: "8-12", rest: "1 min 30", note: "<8 → baisser ; 8–12 → garder ; >12 → augmenter progressivement." },
-      { id: "n3", name: "Tirage horizontal", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "n4", name: "Curl supination", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "n5", name: "Curl marteau", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
+      { id: "n-mu-1", ...MUSCLE_UP },
+      { id: "n1", name: "Tractions", sets: 4, reps: "8-12", rest: "1 min 30", note: "Priorité de la séance. Moins de 5 tractions strictes : utilise un élastique. " + PRIORITY_RULE },
+      { id: "n2", name: "Tirage vertical", sets: 4, reps: "8-12", rest: "1 min 30", note: LOAD_RULE },
+      { id: "n2-row-uni", name: "Rowing machine unilatéral", sets: 4, reps: "8-12", rest: "1 min 30", note: "Rowing horizontal à la machine, un bras après l'autre. " + LOAD_RULE },
+      { id: "n2-row-bas", name: "Rowing bas machine", sets: 4, reps: "8-12", rest: "1 min 30", note: LOAD_RULE },
+      { id: "n2-curl-pupitre", name: "Curl pupitre", sets: 4, reps: "8-12", rest: "1 min 30", note: LOAD_RULE },
+      { id: "n5", name: "Curl marteau", sets: 4, reps: "8-12", rest: "1 min 30", note: "Ou curl à la poulie avec barre. " + LOAD_RULE },
     ],
   },
   {
@@ -582,13 +598,14 @@ const NATHAN_PROGRAM = [
     weekday: "Mercredi",
     group: "Pecs & Triceps",
     nathan: true,
+    cycle: PROGRAM_CYCLE,
     exercises: [
-      { id: "n6", name: "Dips", sets: 4, reps: "8-12", rest: "1 min 30", note: "Minimum 6 reps. Si trop difficile : élastique d'assistance. Objectif : 8–12 reps." },
-      { id: "n7", name: "Développé couché", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "n8", name: "Chest Press", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "n9", name: "Pec Fly", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "n10", name: "Extension triceps à la poulie", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "n11", name: "Machine à triceps", sets: 4, reps: "8-12", rest: "1 min 30", note: "À confirmer selon le matériel. Si absente : autre exercice à définir." },
+      { id: "n6", name: "Dips", sets: 4, reps: "8-12", rest: "1 min 30", note: "Priorité de la séance. Commence au poids du corps ou avec assistance si nécessaire. " + PRIORITY_RULE },
+      { id: "n7", name: "Développé couché barre", sets: 4, reps: "8-12", rest: "1 min 30", note: LOAD_RULE },
+      { id: "n8", name: "Chest press", sets: 4, reps: "8-12", rest: "1 min 30", note: "Classique OU inclinée — une seule des deux. " + LOAD_RULE },
+      { id: "n9", name: "Pec fly", sets: 4, reps: "8-12", rest: "1 min 30", note: LOAD_RULE },
+      { id: "n10", name: "Extension triceps unilatérale poulie", sets: 4, reps: "8-12", rest: "1 min 30", note: LOAD_RULE },
+      { id: "n2-pushdown", name: "Pushdown corde", sets: 4, reps: "8-12", rest: "1 min 30", note: "Ou extension au-dessus de la tête. " + LOAD_RULE },
     ],
   },
   {
@@ -596,11 +613,12 @@ const NATHAN_PROGRAM = [
     weekday: "Jeudi",
     group: "Jambes",
     nathan: true,
+    cycle: PROGRAM_CYCLE,
     exercises: [
-      { id: "n12", name: "Squat", sets: 4, reps: "8-12", rest: "1 min 30", note: "Commencer au poids du corps. Si trop facile : ajouter progressivement une kettlebell. Vidéo demandée avant d'ajouter de la charge." },
-      { id: "n13", name: "Presse à cuisses", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "n14", name: "Leg Curl", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "n15", name: "Leg Extension", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
+      { id: "n12", name: "Squat barre", sets: 4, reps: "8-12", rest: "1 min 30", note: LOAD_RULE },
+      { id: "n13", name: "Presse à cuisses inclinée", sets: 4, reps: "8-12", rest: "1 min 30", note: "Machine au fond de la salle. " + LOAD_RULE },
+      { id: "n14", name: "Leg curl", sets: 4, reps: "8-12", rest: "1 min 30", note: LOAD_RULE },
+      { id: "n15", name: "Leg extension", sets: 4, reps: "8-12", rest: "1 min 30", note: "Seulement si indolore. En cas de douleur : arrête et remplace par des fentes — plus de 15 fentes par jambe et par série, kettlebell possible si le mouvement est parfaitement maîtrisé et sans douleur." },
     ],
   },
   {
@@ -608,91 +626,53 @@ const NATHAN_PROGRAM = [
     weekday: "Samedi",
     group: "Cardio",
     nathan: true,
+    cycle: PROGRAM_CYCLE,
     exercises: [
-      { id: "n16", name: "Cardio", sets: 1, reps: "20-30 min", rest: "—", note: "Vélo, rameur, tapis, elliptique, etc. Intensité 5–6/10 — modéré pour préserver la prise de masse." },
-      { id: "n17", name: "Crunch", sets: 3, reps: "15-20", rest: "20s", note: "Circuit abdos (~12 min) : enchaîne les 6 exercices avec 20s de repos entre chaque, 2 à 3 tours. Descente contrôlée, pas d'à-coups sur la nuque." },
-      { id: "n17b", name: "Relevé de jambes", sets: 3, reps: "12-15", rest: "20s", note: "Bas du ventre. Jambes tendues ou légèrement fléchies, bassin qui décolle en fin de mouvement." },
-      { id: "n17c", name: "Gainage planche", sets: 3, reps: "30-45s", rest: "20s", note: "Dos plat, bassin ni trop haut ni trop bas, respiration continue." },
-      { id: "n17d", name: "Gainage latéral", sets: 3, reps: "20-30s/côté", rest: "20s", note: "Corps aligné, hanche qui ne s'affaisse pas vers le sol." },
-      { id: "n17e", name: "Mountain climbers", sets: 3, reps: "30s", rest: "20s", note: "Rythme soutenu, gainage maintenu, genoux vers la poitrine." },
-      { id: "n17f", name: "Russian twist", sets: 3, reps: "20 (10/côté)", rest: "20s", note: "Rotation du buste, pieds au sol ou levés pour plus de difficulté." },
-      { id: "n18", name: "Mobilité légère", sets: 1, reps: "5-10 min", rest: "—", note: "Optionnelle. Mobilité légère, sans créer de fatigue supplémentaire." },
+      { id: "n-mu-4", ...MUSCLE_UP },
+      { id: "n2-tapis", name: "Tapis de course", sets: 1, reps: "20 min", rest: "—", note: "Cardio : 3 appareils, 20 minutes chacun. On commence par le tapis en course à pied." },
+      { id: "n2-cardio2", name: "Cardio — 2e appareil", sets: 1, reps: "20 min", rest: "—", note: "Au choix : rameur, vélo, vélo elliptique ou stepper." },
+      { id: "n2-cardio3", name: "Cardio — 3e appareil", sets: 1, reps: "20 min", rest: "—", note: "Au choix : rameur, vélo, vélo elliptique ou stepper (un autre que le 2e)." },
+      { id: "n2-ab1", name: "Crunch contrôlé", sets: 2, reps: "45s", rest: "15s", note: "Circuit abdos : 9 exercices au poids du corps, 45 s de travail, 15 s pour changer. 2 tours (environ 18 min), un 3e tour possible si la technique reste propre." },
+      { id: "n2-ab2", name: "Relevés de genoux", sets: 2, reps: "45s", rest: "15s", note: "Au sol ou suspendu." },
+      { id: "n2-ab3", name: "Reverse crunch", sets: 2, reps: "45s", rest: "15s" },
+      { id: "n2-ab4", name: "Dead bug", sets: 2, reps: "45s", rest: "15s" },
+      { id: "n2-ab5", name: "Planche avant", sets: 2, reps: "45s", rest: "15s" },
+      { id: "n2-ab6", name: "Planche latérale", sets: 2, reps: "45s", rest: "15s", note: "Des deux côtés." },
+      { id: "n2-ab7", name: "Mountain climbers contrôlés", sets: 2, reps: "45s", rest: "15s" },
+      { id: "n2-ab8", name: "Toucher de talons alterné", sets: 2, reps: "45s", rest: "15s" },
+      { id: "n2-ab9", name: "Hollow hold adapté", sets: 2, reps: "45s", rest: "15s" },
     ],
   },
 ];
 
-// ---------- Programme de David — cycle de 6 semaines, 4 séances/semaine ----------
+// ---------- Programme de David — CYCLE 2 : mêmes séances que le PDF ----------
+// Les exercices déjà présents au cycle 1 de David gardent leur id (d1, d2…)
+// pour que son historique des charges continue.
 const DAVID_INFO = {
-  title: "Programme de DavidFourmi",
-  cycle: "Cycle de 6 semaines • 4 séances par semaine",
-  objectif: "Perdre du poids tout en conservant un maximum de masse musculaire. La sécurité du dos et la qualité technique sont prioritaires.",
+  ...NATHAN_INFO,
+  title: "Programme de DavidFourmi — Cycle 2",
   consignes: [
-    { label: "Échauffement", text: "Avant chaque séance : échauffement articulaire puis cardio léger ≤ 10 min, à basse intensité." },
-    { label: "Progression", text: "4 séries, objectif 8–12 reps. <8 reps → diminuer la charge. 8–12 → garder. >12 → augmenter progressivement. Se rapprocher de l'échec avec une technique propre." },
-    { label: "Repos", text: "1 min 30 entre CHAQUE série." },
-    { label: "Sécurité dos", text: "Douleur = arrêt immédiat. Ne jamais forcer à travers une douleur." },
-    { label: "Technique", text: "En cas de doute sur la technique, la position ou une sensation inhabituelle : envoyer une vidéo pour vérification." },
-    { label: "Dos", text: "Sur les exercices sollicitant davantage le dos : contrôle et bonne technique avant la recherche de l'échec." },
-    { label: "Note", text: "Le squat sur banc / box squat est retiré du programme." },
+    ...NATHAN_INFO.consignes,
+    { label: "Note", text: "Le squat barre est retiré du programme (sécurité du dos)." },
   ],
 };
 
-const DAVID_PROGRAM = [
-  {
-    id: "david-1",
-    weekday: "Lundi",
-    group: "Dos & Biceps",
+// Exercices du PDF retirés pour David (sécurité du dos) : le squat barre.
+const DAVID_EXCLUDED = ["n12"];
+
+const DAVID_ID_MAP = { n1: "d1", n2: "d2", n5: "d5", n6: "d6", n7: "d7", n8: "d8", n9: "d9", n10: "d10", n13: "d12", n14: "d13", n15: "d14" };
+
+const DAVID_PROGRAM = NATHAN_PROGRAM.map((block, i) => {
+  const { nathan, ...rest } = block;
+  return {
+    ...rest,
+    id: `david-${i + 1}`,
     david: true,
-    exercises: [
-      { id: "d1", name: "Tractions assistées / australiennes", sets: 4, reps: "8-12", rest: "1 min 30", note: "Minimum 6 reps. Si trop difficile : élastique, max 30 kg d'assistance. Si insuffisant : australiennes. Australiennes : <8 → avancer les pieds ; 8–12 → garder ; >12 → reculer les pieds." },
-      { id: "d2", name: "Tirage vertical", sets: 4, reps: "8-12", rest: "1 min 30", note: "<8 → baisser la charge ; 8–12 → garder ; >12 → augmenter progressivement." },
-      { id: "d3", name: "Tirage horizontal", sets: 4, reps: "8-12", rest: "1 min 30", note: "<8 → baisser ; 8–12 → garder ; >12 → augmenter progressivement. Priorité au contrôle." },
-      { id: "d4", name: "Curl supination", sets: 4, reps: "8-12", rest: "1 min 30", note: "<8 → baisser ; 8–12 → garder ; >12 → augmenter progressivement." },
-      { id: "d5", name: "Curl marteau", sets: 4, reps: "8-12", rest: "1 min 30", note: "<8 → baisser ; 8–12 → garder ; >12 → augmenter progressivement." },
-    ],
-  },
-  {
-    id: "david-2",
-    weekday: "Mercredi",
-    group: "Pecs & Triceps",
-    david: true,
-    exercises: [
-      { id: "d6", name: "Dips assistés", sets: 4, reps: "8-12", rest: "1 min 30", note: "Minimum 6 reps. Si <6 → augmenter l'assistance. Puis viser 8–12 reps avec technique propre." },
-      { id: "d7", name: "Développé couché", sets: 4, reps: "8-12", rest: "1 min 30", note: "<8 → baisser ; 8–12 → garder ; >12 → augmenter progressivement." },
-      { id: "d8", name: "Chest Press", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression. Contrôle du mouvement." },
-      { id: "d9", name: "Pec Fly", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression. Contrôle et amplitude confortable." },
-      { id: "d10", name: "Extension triceps à la poulie", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "d11", name: "Machine à triceps", sets: 4, reps: "8-12", rest: "1 min 30", note: "À confirmer selon le matériel. Si absente : autre exercice à définir." },
-    ],
-  },
-  {
-    id: "david-3",
-    weekday: "Jeudi",
-    group: "Jambes",
-    david: true,
-    exercises: [
-      { id: "d12", name: "Presse à cuisses", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression. Technique contrôlée." },
-      { id: "d13", name: "Leg Curl", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "d14", name: "Leg Extension", sets: 4, reps: "8-12", rest: "1 min 30", note: "Même règle de progression." },
-      { id: "d15", name: "Cardio", sets: 1, reps: "15-20 min", rest: "—", note: "Après les jambes. Intensité 5–6/10. Privilégier au départ une machine confortable : vélo ou elliptique." },
-    ],
-  },
-  {
-    id: "david-4",
-    weekday: "Samedi",
-    group: "Cardio",
-    david: true,
-    exercises: [
-      { id: "d16", name: "Cardio", sets: 1, reps: "30-35 min", rest: "—", note: "Vélo, rameur, tapis, elliptique, SkiErg ou autre machine disponible. Intensité 5–6/10." },
-      { id: "d17", name: "Crunch", sets: 3, reps: "15-20", rest: "20s", note: "Circuit abdos (~12 min) : enchaîne les 6 exercices avec 20s de repos entre chaque, 2 à 3 tours. Descente contrôlée, pas d'à-coups sur la nuque." },
-      { id: "d17b", name: "Relevé de jambes", sets: 3, reps: "12-15", rest: "20s", note: "Bas du ventre. Jambes tendues ou légèrement fléchies, bassin qui décolle en fin de mouvement." },
-      { id: "d17c", name: "Gainage planche", sets: 3, reps: "30-45s", rest: "20s", note: "Dos plat, bassin ni trop haut ni trop bas, respiration continue." },
-      { id: "d17d", name: "Gainage latéral", sets: 3, reps: "20-30s/côté", rest: "20s", note: "Corps aligné, hanche qui ne s'affaisse pas vers le sol." },
-      { id: "d17e", name: "Mountain climbers", sets: 3, reps: "30s", rest: "20s", note: "Rythme soutenu, gainage maintenu, genoux vers la poitrine." },
-      { id: "d17f", name: "Russian twist", sets: 3, reps: "20 (10/côté)", rest: "20s", note: "Rotation du buste, pieds au sol ou levés pour plus de difficulté." },
-    ],
-  },
-];
+    exercises: block.exercises
+      .filter((ex) => !DAVID_EXCLUDED.includes(ex.id))
+      .map((ex) => ({ ...ex, id: DAVID_ID_MAP[ex.id] || ex.id.replace(/^n/, "d") })),
+  };
+});
 
 const STORAGE_KEY_PROGRAM = "program:v3";
 const STORAGE_KEY_LOGS = "logs:v3";
@@ -706,6 +686,10 @@ const STORAGE_KEY_MILESTONE = "milestone:v3"; // plus haut palier de streak déj
 const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365];
 const STORAGE_KEY_MEMBER_CODE = "member-code:v1"; // code d'invitation de la personne sur cet appareil
 const STORAGE_KEY_ADMIN_SESSION = "admin-session:v1"; // jeton de session admin (Supabase Auth)
+const STORAGE_KEY_PROGRAM_CYCLE = "program-cycle:v1"; // dernier cycle de programme appliqué
+const STORAGE_KEY_FROZEN = "frozen:v1"; // jours gelés ["2026-11-05", ...] — comptent pour la flamme
+const FREEZES_PER_MONTH = 2; // nombre de gels autorisés par mois
+const STORAGE_KEY_SERIES = "series:v1"; // { "2026-11-02": { exId: [{ reps: "12", kg: "25", done: true }, ...] } }
 const STORAGE_KEY_WATER = "water:v1"; // { "2026-09-12": 3 } — nombre de gourdes de 500ml par jour
 const WATER_GOAL_BOTTLES = 4; // 4 × 500ml = 2L par jour
 const WATER_BOTTLE_ML = 500;
@@ -746,7 +730,27 @@ async function supabaseLogin(email, password) {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error_description || data.msg || "Connexion refusée");
-  return data; // { access_token, ... }
+  return data; // { access_token, refresh_token, expires_in, ... }
+}
+
+// Renouvelle la session admin avec le refresh_token (le jeton d'accès
+// Supabase n'est valable qu'une heure).
+async function supabaseRefresh(refreshToken) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) throw new Error("Session expirée — reconnecte-toi.");
+  return data;
+}
+
+// Ne garde que ce qui est utile de la réponse Supabase, avec l'heure
+// d'expiration en millisecondes.
+function toAdminSession(data) {
+  const expiresAt = data.expires_at ? data.expires_at * 1000 : Date.now() + (data.expires_in || 3600) * 1000;
+  return { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: expiresAt };
 }
 
 async function supabaseUploadPdf(file, token) {
@@ -762,6 +766,82 @@ async function supabaseUploadPdf(file, token) {
   });
   if (!res.ok) throw new Error("Échec de l'envoi du PDF");
   return `${SUPABASE_URL}/storage/v1/object/public/programmes/${path}`;
+}
+
+// "27,5" → 27.5 ; vide ou invalide → 0
+function toNumber(v) {
+  const n = parseFloat(String(v ?? "").replace(",", "."));
+  return Number.isFinite(n) ? n : 0;
+}
+
+// Exercice chronométré (gainage, cardio, mobilité…) : on note une durée,
+// pas des reps + kg.
+function isTimedExercise(ex) {
+  return /\d\s*(min|s)\b/i.test(String(ex.reps || ""));
+}
+
+// ---------- Historique des séries (source unique pour les volumes) ----------
+// Volume réel d'un exercice sur une séance : somme reps × kg des séries
+// cochées (les séries sans kg, au poids du corps ou chronométrées, ne
+// comptent pas).
+function rowsVolume(rows) {
+  return (rows || []).reduce((sum, r) => {
+    if (!r || !r.done) return sum;
+    const reps = toNumber(r.reps);
+    const kg = toNumber(r.kg);
+    return reps > 0 && kg > 0 && !/[a-z]/i.test(String(r.reps)) ? sum + reps * kg : sum;
+  }, 0);
+}
+
+function rowHasData(r) {
+  return !!(r && (r.done || r.reps || r.kg));
+}
+
+// Séances passées d'un exercice, de la plus récente à la plus ancienne.
+function pastSessionsFor(seriesLogs, exId, beforeIso = todayISO()) {
+  return Object.keys(seriesLogs || {})
+    .filter((d) => d < beforeIso)
+    .sort()
+    .reverse()
+    .map((date) => ({ date, rows: (seriesLogs[date] || {})[exId] || [] }))
+    .filter((s) => s.rows.some(rowHasData));
+}
+
+// Volume total d'une journée (tous exercices confondus).
+function dayVolume(seriesLogs, date) {
+  return Object.values((seriesLogs || {})[date] || {}).reduce((sum, rows) => sum + rowsVolume(rows), 0);
+}
+
+function formatKgFR(v) {
+  return String(v || "").replace(".", ",");
+}
+
+// "12 × 25" (ou "12" sans charge, ou la durée pour un exercice chronométré)
+function formatSetRow(r) {
+  if (!r || (!r.reps && !r.kg)) return r && r.done ? "fait" : "—";
+  if (r.reps && r.kg) return `${r.reps} × ${formatKgFR(r.kg)}`;
+  return r.reps ? String(r.reps) : `${formatKgFR(r.kg)} kg`;
+}
+
+function shortDateFR(iso) {
+  const d = new Date(iso + "T12:00:00");
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "");
+}
+
+function formatVolume(kg) {
+  return `${Math.round(kg).toLocaleString("fr-FR")} kg`;
+}
+
+// Superset : l'exercice est-il relié au suivant / au précédent ?
+const SUPERSET_REST = "2 min"; // repos après le dernier exercice d'un superset
+function supersetLinks(exercises, idx) {
+  const ex = exercises[idx];
+  const next = exercises[idx + 1];
+  const prev = exercises[idx - 1];
+  return {
+    withNext: !!(ex && ex.superset && next && next.superset === ex.superset),
+    withPrev: !!(ex && ex.superset && prev && prev.superset === ex.superset),
+  };
 }
 
 function makeInviteCode() {
@@ -798,8 +878,32 @@ function parseRestSeconds(rest) {
 function uid() {
   return Math.random().toString(36).slice(2, 9);
 }
+// Date "AAAA-MM-JJ" en heure LOCALE du téléphone (et non en UTC) : sinon,
+// entre minuit et 1 h (2 h l'été), l'appli croyait être encore la veille.
+function localISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  return localISO(new Date());
+}
+
+// Affiche une notification. Sur Android, "new Notification()" est interdit :
+// il faut passer par le service worker (showNotification).
+async function showAppNotification(title, options = {}) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const opts = { icon: "/icon-192.png", badge: "/icon-192.png", ...options };
+    if ("serviceWorker" in navigator) {
+      const reg =
+        (await navigator.serviceWorker.getRegistration()) ||
+        (await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 3000))]));
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, opts);
+        return;
+      }
+    }
+    new Notification(title, opts);
+  } catch (e) {}
 }
 function todayWeekdayFR() {
   const idx = (new Date().getDay() + 6) % 7;
@@ -818,14 +922,14 @@ function monthKey(dateStr) {
 // (keeping the latest weight logged that month), labelled with the real
 // month name so it's immediately readable ("Sept. 2026").
 function weeklySeries(history) {
-  const byMonth = new Map();
-  for (const h of [...history].sort((a, b) => (a.date < b.date ? -1 : 1))) {
-    byMonth.set(monthKey(h.date), { ...h });
+  // Un point par séance (la charge enregistrée ce jour-là), 12 dernières.
+  const byDate = new Map();
+  for (const h of [...history].sort((x, y) => (x.date < y.date ? -1 : 1))) {
+    if (h.weight > 0) byDate.set(h.date, { ...h });
   }
-  return Array.from(byMonth.entries()).map(([key, h]) => {
-    const [year, month] = key.split("-");
-    return { ...h, label: `${MONTH_LABELS[Number(month) - 1]} ${year}` };
-  });
+  return Array.from(byDate.values())
+    .slice(-12)
+    .map((h) => ({ ...h, label: shortDateFR(h.date) }));
 }
 
 // ---------- Logo de l'application ----------
@@ -1157,7 +1261,7 @@ function TallyMarks({ done, total }) {
 export default function SportApp() {
   const [view, setView] = useState("accueil"); // accueil | jour | creer
   const [openDay, setOpenDay] = useState(null);
-  const [program, setProgram] = useState(DEFAULT_PROGRAM);
+  const [program, setProgram] = useState(getDefaultProgram);
   const [logs, setLogs] = useState([]);
   const [progress, setProgress] = useState({});
   const [weights, setWeights] = useState({});
@@ -1167,6 +1271,8 @@ export default function SportApp() {
   const [remindersEnabled, setRemindersEnabled] = useState(false);
   const [milestoneSeen, setMilestoneSeen] = useState(0);
   const [waterIntake, setWaterIntake] = useState({});
+  const [seriesLogs, setSeriesLogs] = useState({});
+  const [frozenDays, setFrozenDays] = useState([]);
 
   const todayWaterCount = waterIntake[todayISO()] || 0;
   const setWaterFor = (count) => {
@@ -1184,7 +1290,10 @@ export default function SportApp() {
   const [splashLeaving, setSplashLeaving] = useState(false);
 
   // ---- Admin (Supabase) : session, membres, invitation reçue ----
-  const [adminToken, setAdminToken] = useState(null);
+  // adminSession = { access_token, refresh_token, expires_at }
+  const [adminSession, setAdminSession] = useState(null);
+  const adminSessionRef = useRef(null);
+  adminSessionRef.current = adminSession;
   const [memberCode, setMemberCode] = useState(null);
   const [memberInfo, setMemberInfo] = useState(null);
   const [memberBanner, setMemberBanner] = useState(false);
@@ -1212,11 +1321,50 @@ export default function SportApp() {
         }
       } catch (e) {}
       try {
-        const savedToken = await storage.get(STORAGE_KEY_ADMIN_SESSION);
-        if (savedToken) setAdminToken(savedToken.value);
+        // Ancien format = jeton seul (sans refresh_token) : inutilisable, on
+        // l'ignore et le coach se reconnecte une fois.
+        const saved = await storage.get(STORAGE_KEY_ADMIN_SESSION);
+        if (saved && saved.value && saved.value.startsWith("{")) {
+          const s = JSON.parse(saved.value);
+          if (s && s.refresh_token) setAdminSession(s);
+        }
       } catch (e) {}
     })();
   }, []);
+
+  const saveAdminSession = async (session) => {
+    setAdminSession(session);
+    adminSessionRef.current = session;
+    try {
+      await storage.set(STORAGE_KEY_ADMIN_SESSION, session ? JSON.stringify(session) : "");
+    } catch (e) {}
+  };
+
+  // Renvoie un jeton valide, en le renouvelant automatiquement s'il expire
+  // dans moins d'une minute. Une seule demande de renouvellement à la fois.
+  const refreshPromiseRef = useRef(null);
+  const getAdminToken = async () => {
+    const s = adminSessionRef.current;
+    if (!s) throw new Error("Session expirée — reconnecte-toi.");
+    if (s.expires_at - Date.now() > 60 * 1000) return s.access_token;
+    if (!refreshPromiseRef.current) {
+      refreshPromiseRef.current = supabaseRefresh(s.refresh_token)
+        .then(async (data) => {
+          const next = toAdminSession(data);
+          await saveAdminSession(next);
+          return next.access_token;
+        })
+        .catch(async (e) => {
+          await saveAdminSession(null);
+          setView("admin-login");
+          throw e;
+        })
+        .finally(() => {
+          refreshPromiseRef.current = null;
+        });
+    }
+    return refreshPromiseRef.current;
+  };
 
   const applyMemberProgram = () => {
     if (!memberInfo) return;
@@ -1242,6 +1390,22 @@ export default function SportApp() {
   const [restRunning, setRestRunning] = useState(false);
   const [restAutoReturn, setRestAutoReturn] = useState(false);
   const restIntervalRef = useRef(null);
+  // Heure (ms) à laquelle le repos se termine. Le temps restant est recalculé
+  // à partir de cette heure : il reste juste même si le téléphone met
+  // l'appli en veille quand l'écran est éteint.
+  const restEndRef = useRef(0);
+  const restRemainingRef = useRef(90);
+  restRemainingRef.current = restRemaining;
+  const restRunningRef = useRef(false);
+  restRunningRef.current = restRunning;
+
+  // Modification manuelle du temps restant (+15s / −15s, préréglages) :
+  // si le chrono tourne, on recale l'heure de fin.
+  const setRestRemainingManual = (value) => {
+    const v = typeof value === "function" ? value(restRemainingRef.current) : value;
+    if (restRunningRef.current) restEndRef.current = Date.now() + v * 1000;
+    setRestRemaining(v);
+  };
 
   const playDing = () => {
     try {
@@ -1275,23 +1439,31 @@ export default function SportApp() {
   };
 
   useEffect(() => {
-    if (restRunning) {
-      restIntervalRef.current = setInterval(() => {
-        setRestRemaining((r) => {
-          if (r <= 1) {
-            clearInterval(restIntervalRef.current);
-            setRestRunning(false);
-            try {
-              if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-            } catch (e) {}
-            playDing();
-            return 0;
-          }
-          return r - 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(restIntervalRef.current);
+    if (!restRunning) return undefined;
+    restEndRef.current = Date.now() + restRemainingRef.current * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((restEndRef.current - Date.now()) / 1000));
+      setRestRemaining(left);
+      if (left <= 0) {
+        clearInterval(restIntervalRef.current);
+        setRestRunning(false);
+        try {
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        } catch (e) {}
+        playDing();
+        if (document.visibilityState === "hidden") {
+          showAppNotification("Repos terminé", { body: "C'est reparti pour la série suivante.", tag: "repos", renotify: true });
+        }
+      }
+    };
+    restIntervalRef.current = setInterval(tick, 250);
+    // Au retour sur l'appli (écran rallumé), mise à jour immédiate.
+    const onVisible = () => document.visibilityState === "visible" && tick();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(restIntervalRef.current);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [restRunning]);
 
   // Quand le chrono atteint 0 et qu'il a été lancé automatiquement (après une
@@ -1312,6 +1484,9 @@ export default function SportApp() {
   // revenir automatiquement à la séance une fois le repos terminé.
   const startRestTimer = (restLabel) => {
     const seconds = parseRestSeconds(restLabel) || restDuration;
+    // Si le chrono tournait déjà, l'effet ne se relance pas : on recale ici.
+    restEndRef.current = Date.now() + seconds * 1000;
+    restRemainingRef.current = seconds;
     setRestDuration(seconds);
     setRestRemaining(seconds);
     setRestRunning(true);
@@ -1326,30 +1501,34 @@ export default function SportApp() {
   const [waterRemaining, setWaterRemaining] = useState(WATER_INTERVAL);
   const [waterAlert, setWaterAlert] = useState(false);
   const waterIntervalRef = useRef(null);
+  const waterEndRef = useRef(0);
 
   useEffect(() => {
-    if (waterEnabled) {
-      waterIntervalRef.current = setInterval(() => {
-        setWaterRemaining((r) => {
-          if (r <= 1) {
-            try {
-              if (navigator.vibrate) navigator.vibrate([150, 80, 150, 80, 150]);
-            } catch (e) {}
-            playDing();
-            setWaterAlert(true);
-            setTimeout(() => setWaterAlert(false), 5000);
-            try {
-              if ("Notification" in window && Notification.permission === "granted") {
-                new Notification("💧 C'est l'heure de boire !", { body: "Tu peux aller remplir ta gourde au distributeur." });
-              }
-            } catch (e) {}
-            return WATER_INTERVAL;
-          }
-          return r - 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(waterIntervalRef.current);
+    if (!waterEnabled) return undefined;
+    waterEndRef.current = Date.now() + WATER_INTERVAL * 1000;
+    const tick = () => {
+      const now = Date.now();
+      if (now >= waterEndRef.current) {
+        // Rappel dû : on prévient une seule fois, puis on cale le suivant
+        // (en sautant ceux manqués pendant que l'écran était éteint).
+        while (waterEndRef.current <= now) waterEndRef.current += WATER_INTERVAL * 1000;
+        try {
+          if (navigator.vibrate) navigator.vibrate([150, 80, 150, 80, 150]);
+        } catch (e) {}
+        playDing();
+        setWaterAlert(true);
+        setTimeout(() => setWaterAlert(false), 5000);
+        showAppNotification("💧 C'est l'heure de boire !", { body: "Tu peux aller remplir ta gourde au distributeur.", tag: "eau", renotify: true });
+      }
+      setWaterRemaining(Math.max(0, Math.ceil((waterEndRef.current - now) / 1000)));
+    };
+    waterIntervalRef.current = setInterval(tick, 1000);
+    const onVisible = () => document.visibilityState === "visible" && tick();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(waterIntervalRef.current);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [waterEnabled]);
 
   const toggleWaterReminder = async () => {
@@ -1384,7 +1563,21 @@ export default function SportApp() {
       } catch (e) {}
       try {
         const prog = await storage.get(STORAGE_KEY_PROGRAM);
-        if (prog) setProgram(JSON.parse(prog.value));
+        const saved = prog ? JSON.parse(prog.value) : null;
+        // Mise à jour des programmes intégrés (une seule fois par révision) :
+        // le programme enregistré sur le téléphone est remplacé par le cycle 2
+        // — celui de David s'il utilisait DavidFourmi, sinon celui du PDF.
+        const cycleFlag = await storage.get(STORAGE_KEY_PROGRAM_CYCLE);
+        const isDavid = Array.isArray(saved) && saved.some((b) => b.david);
+        if (!cycleFlag || Number(cycleFlag.value) < PROGRAM_REVISION) {
+          const source = isDavid ? DAVID_PROGRAM : getDefaultProgram();
+          const fresh = source.map((b) => ({ ...b, exercises: b.exercises.map((ex) => ({ ...ex })) }));
+          setProgram(fresh);
+          await storage.set(STORAGE_KEY_PROGRAM, JSON.stringify(fresh));
+        } else if (saved) {
+          setProgram(saved);
+        }
+        await storage.set(STORAGE_KEY_PROGRAM_CYCLE, String(PROGRAM_REVISION));
       } catch (e) {}
       try {
         const w = await storage.get(STORAGE_KEY_WEIGHTS);
@@ -1413,6 +1606,14 @@ export default function SportApp() {
       try {
         const w = await storage.get(STORAGE_KEY_WATER);
         if (w) setWaterIntake(JSON.parse(w.value));
+      } catch (e) {}
+      try {
+        const s = await storage.get(STORAGE_KEY_SERIES);
+        if (s) setSeriesLogs(JSON.parse(s.value));
+      } catch (e) {}
+      try {
+        const f = await storage.get(STORAGE_KEY_FROZEN);
+        if (f) setFrozenDays(JSON.parse(f.value));
       } catch (e) {}
       setLoading(false);
     })();
@@ -1444,8 +1645,7 @@ export default function SportApp() {
     const w = Number(weights[exId]);
     if (w > 0) {
       const history = weightLogs[exId] || [];
-      const repsNum = parseRepsNumber(ex.reps);
-      const volume = repsNum ? ex.sets * repsNum * w : null;
+      const volume = null; // le volume se calcule à partir des séries cochées
       const withoutToday = history.filter((h) => h.date !== todayISO());
       const nextHistory = [...withoutToday, { date: todayISO(), weight: w, volume }].sort((a, b) => (a.date < b.date ? -1 : 1));
       const nextWeightLogs = { ...weightLogs, [exId]: nextHistory };
@@ -1471,8 +1671,9 @@ export default function SportApp() {
     if (!(w > 0)) return;
     setWeight(exId, String(w));
     const history = weightLogs[exId] || [];
-    const repsNum = exercise ? parseRepsNumber(exercise.reps) : null;
-    const volume = exercise && repsNum ? exercise.sets * repsNum * w : null;
+    // Pas de volume ici : enregistrer un poids ne veut pas dire avoir fait
+    // les séries (c'était la cause des "3 tonnes" dans Évolution).
+    const volume = null;
     const withoutToday = history.filter((h) => h.date !== todayISO());
     const nextHistory = [...withoutToday, { date: todayISO(), weight: w, volume }].sort((a, b) => (a.date < b.date ? -1 : 1));
     const nextWeightLogs = { ...weightLogs, [exId]: nextHistory };
@@ -1481,8 +1682,95 @@ export default function SportApp() {
     syncMemberProgress({ weightLogs: nextWeightLogs });
   };
 
+  // ---- Tableau des séries : reps + kg saisis série par série ----
+  // Modifie une ligne (série) d'un exercice pour aujourd'hui. Quand une série
+  // est cochée / décochée, on met à jour le compteur de séries, l'historique
+  // des charges (charge max + volume réel), et on lance le minuteur de repos.
+  const updateSeriesRow = (ex, weekday, index, patch, block) => {
+    const date = todayISO();
+    const dayLogs = seriesLogs[date] || {};
+    const rows = Array.from({ length: Math.max(ex.sets, (dayLogs[ex.id] || []).length) }, (_, i) => ({ ...((dayLogs[ex.id] || [])[i] || {}) }));
+    const wasDone = !!rows[index].done;
+    rows[index] = { ...rows[index], ...patch };
+    const nextSeries = { ...seriesLogs, [date]: { ...dayLogs, [ex.id]: rows } };
+    setSeriesLogs(nextSeries);
+    persist(STORAGE_KEY_SERIES, nextSeries);
+
+    const doneChanged = "done" in patch && !!patch.done !== wasDone;
+    // Reps ou kg corrigés sur une série déjà cochée : on met juste à jour
+    // l'historique des charges (sans relancer le minuteur).
+    if (!doneChanged) {
+      if (rows[index].done && ("reps" in patch || "kg" in patch)) updateWeightHistory(ex, rows, date);
+      return;
+    }
+
+    // Compteur de séries faites (sert à la barre de progression et au streak).
+    const doneCount = rows.slice(0, ex.sets).filter((r) => r.done).length;
+    const key = `${date}:${ex.id}`;
+    const nextProgress = { ...progress };
+    if (doneCount > 0) nextProgress[key] = doneCount;
+    else delete nextProgress[key];
+    setProgress(nextProgress);
+    persist(STORAGE_KEY_PROGRESS, nextProgress);
+
+    // Journal "exercice terminé" quand toutes les séries sont cochées.
+    const withoutEntry = logs.filter((l) => !(l.date === date && l.exerciseId === ex.id));
+    const nextLogs = doneCount >= ex.sets
+      ? [{ id: uid(), date, exerciseId: ex.id, exerciseName: ex.name, weekday }, ...withoutEntry]
+      : withoutEntry;
+    if (nextLogs.length !== logs.length) {
+      setLogs(nextLogs);
+      persist(STORAGE_KEY_LOGS, nextLogs);
+    }
+
+    updateWeightHistory(ex, rows, date);
+
+    // Minuteur de repos après une série cochée — sauf exercices sans repos
+    // (cardio, mobilité) et sauf si toute la séance est terminée.
+    // Superset : pas de repos entre les exercices enchaînés, 2 min après le
+    // dernier exercice du superset.
+    const idxInBlock = block ? block.exercises.findIndex((e) => e.id === ex.id) : -1;
+    const links = idxInBlock >= 0 ? supersetLinks(block.exercises, idxInBlock) : { withNext: false, withPrev: false };
+    const restLabel = links.withNext ? null : links.withPrev ? SUPERSET_REST : ex.rest;
+    if (patch.done && restLabel && restLabel !== "—") {
+      const sessionDone = block
+        ? block.exercises.every((e) => (e.id === ex.id ? doneCount : nextProgress[`${date}:${e.id}`] || 0) >= e.sets)
+        : false;
+      if (!sessionDone) startRestTimer(restLabel);
+    }
+  };
+
+  // Historique des charges : charge la plus lourde du jour + volume réel,
+  // calculés sur les séries cochées.
+  const updateWeightHistory = (ex, rows, date) => {
+    const doneWithKg = rows.filter((r) => r.done && toNumber(r.kg) > 0);
+    const history = (weightLogs[ex.id] || []).filter((h) => h.date !== date);
+    let nextHistory = history;
+    if (doneWithKg.length) {
+      const maxKg = Math.max(...doneWithKg.map((r) => toNumber(r.kg)));
+      const volume = doneWithKg.reduce((s, r) => s + (toNumber(r.reps) || 0) * toNumber(r.kg), 0) || null;
+      nextHistory = [...history, { date, weight: maxKg, volume }].sort((a, b) => (a.date < b.date ? -1 : 1));
+      const nextWeights = { ...weights, [ex.id]: String(maxKg) };
+      setWeights(nextWeights);
+      persist(STORAGE_KEY_WEIGHTS, nextWeights);
+    }
+    const nextWeightLogs = { ...weightLogs, [ex.id]: nextHistory };
+    if (!nextHistory.length) delete nextWeightLogs[ex.id];
+    setWeightLogs(nextWeightLogs);
+    persist(STORAGE_KEY_WEIGHTLOGS, nextWeightLogs);
+    syncMemberProgress({ weightLogs: nextWeightLogs });
+  };
+
   const resetSet = (exId) => {
     const key = `${todayISO()}:${exId}`;
+    const todaySeries = seriesLogs[todayISO()] || {};
+    if (todaySeries[exId]) {
+      const nextDay = { ...todaySeries };
+      delete nextDay[exId];
+      const nextSeries = { ...seriesLogs, [todayISO()]: nextDay };
+      setSeriesLogs(nextSeries);
+      persist(STORAGE_KEY_SERIES, nextSeries);
+    }
     if (!(key in progress)) return;
     const next = { ...progress };
     delete next[key];
@@ -1501,6 +1789,36 @@ export default function SportApp() {
     persist(STORAGE_KEY_PROGRAM, next);
     setOpenDay(weekday);
     setView("jour");
+  };
+
+  // Active / désactive un superset : relie l'exercice au suivant de la séance.
+  // Enregistré dans le programme, donc conservé les semaines suivantes.
+  const toggleSuperset = (weekday, exId) => {
+    const next = program.map((block) => {
+      if (block.weekday !== weekday) return block;
+      const exs = block.exercises.map((e) => ({ ...e }));
+      const idx = exs.findIndex((e) => e.id === exId);
+      if (idx < 0) return block;
+      const ex = exs[idx];
+      if (ex.superset) {
+        delete ex.superset;
+      } else {
+        const after = exs[idx + 1];
+        if (!after) return block;
+        const tag = after.superset || `ss-${ex.id}`;
+        ex.superset = tag;
+        after.superset = tag;
+      }
+      // Nettoyage : un exercice seul dans son superset n'en fait plus partie.
+      exs.forEach((e, i) => {
+        if (e.superset && !(exs[i - 1] && exs[i - 1].superset === e.superset) && !(exs[i + 1] && exs[i + 1].superset === e.superset)) {
+          delete e.superset;
+        }
+      });
+      return { ...block, exercises: exs };
+    });
+    setProgram(next);
+    persist(STORAGE_KEY_PROGRAM, next);
   };
 
   const clearDay = (weekday) => {
@@ -1552,16 +1870,40 @@ export default function SportApp() {
     }
   };
 
-  const computeStreakFrom = (validatedList) => {
+  // Jours où au moins une série a été cochée : ils comptent pour la flamme
+  // même si on a oublié d'appuyer sur "Valider la séance".
+  const autoDaysFrom = (progressMap) => {
+    const set = new Set();
+    Object.entries(progressMap || {}).forEach(([key, n]) => {
+      if (n > 0) set.add(key.slice(0, 10));
+    });
+    return Array.from(set);
+  };
+
+  // Ensemble des jours qui comptent : validés + séries cochées + gelés.
+  const countedSet = (validatedList, frozenList = frozenDays, progressMap = progress) =>
+    new Set([...validatedList, ...autoDaysFrom(progressMap), ...frozenList]);
+
+  const isTrainingDay = (date) => {
+    const weekday = WEEKDAYS[(date.getDay() + 6) % 7];
+    return !!program.find((b) => b.weekday === weekday);
+  };
+
+  const computeStreakFrom = (validatedList, frozenList = frozenDays, progressMap = progress) => {
+    const counted = countedSet(validatedList, frozenList, progressMap);
+    // Programme vide : aucun jour de séance, donc pas de série. Sans ce test,
+    // la boucle ne s'arrêtait jamais et l'appli se figeait.
+    if (!program || !program.some((b) => WEEKDAYS.includes(b.weekday))) return 0;
     let count = 0;
     let cursor = new Date();
-    for (;;) {
-      const iso = cursor.toISOString().slice(0, 10);
+    // Sécurité : on ne remonte jamais plus de 3 ans en arrière.
+    for (let guard = 0; guard < 1100; guard++) {
+      const iso = localISO(cursor);
       const idx = (cursor.getDay() + 6) % 7;
       const weekday = WEEKDAYS[idx];
       const hasSession = !!program.find((b) => b.weekday === weekday);
       if (hasSession) {
-        if (validatedList.includes(iso)) {
+        if (counted.has(iso)) {
           count++;
         } else if (iso === todayISO()) {
           // rien
@@ -1573,6 +1915,47 @@ export default function SportApp() {
       if (count > 365) break;
     }
     return count;
+  };
+
+  // ---- Gel de la flamme ----
+  const freezesLeftFor = (iso, list = frozenDays) =>
+    FREEZES_PER_MONTH - list.filter((d) => d.slice(0, 7) === iso.slice(0, 7)).length;
+
+  // Geler / dégeler un jour de séance passé non validé.
+  const toggleFreeze = (iso) => {
+    if (iso >= todayISO()) return;
+    let next;
+    if (frozenDays.includes(iso)) {
+      next = frozenDays.filter((d) => d !== iso);
+    } else {
+      if (freezesLeftFor(iso) <= 0) return;
+      next = [...frozenDays, iso].sort();
+    }
+    setFrozenDays(next);
+    persist(STORAGE_KEY_FROZEN, next);
+    syncMemberProgress({ frozenDays: next });
+  };
+
+  // Premier jour de séance manqué qui casse la flamme, en remontant depuis
+  // hier (sur 3 semaines max). On ne le propose que s'il y avait une séance
+  // comptée juste avant ce trou — sinon il n'y a pas de flamme à sauver.
+  const findMissedDay = () => {
+    if (!program.some((b) => WEEKDAYS.includes(b.weekday))) return null;
+    const counted = countedSet(validatedDays);
+    const cursor = new Date();
+    for (let i = 0; i < 21; i++) {
+      cursor.setDate(cursor.getDate() - 1);
+      if (!isTrainingDay(cursor)) continue;
+      const iso = localISO(cursor);
+      if (counted.has(iso)) continue; // la chaîne tient, on continue à remonter
+      const before = new Date(cursor);
+      for (let j = 0; j < 14; j++) {
+        before.setDate(before.getDate() - 1);
+        if (isTrainingDay(before)) return counted.has(localISO(before)) ? iso : null;
+      }
+      return null;
+    }
+    return null;
   };
 
   const setNoteForToday = (text) => {
@@ -1587,7 +1970,7 @@ export default function SportApp() {
       try {
         const perm = await Notification.requestPermission();
         if (perm === "granted") {
-          new Notification("Rappels activés 💪", { body: "On te préviendra les jours de séance." });
+          showAppNotification("Rappels activés 💪", { body: "On te préviendra les jours de séance." });
         }
       } catch (e) {}
     }
@@ -1602,10 +1985,8 @@ export default function SportApp() {
   useEffect(() => {
     if (!remindersEnabled || loading) return;
     const todayBlock = program.find((b) => b.weekday === todayWeekdayFR());
-    if (todayBlock && !validatedDays.includes(todayISO()) && "Notification" in window && Notification.permission === "granted") {
-      try {
-        new Notification("Séance du jour 🏋️", { body: `${todayBlock.group} t'attend — n'oublie pas de valider !` });
-      } catch (e) {}
+    if (todayBlock && !validatedDays.includes(todayISO())) {
+      showAppNotification("Séance du jour 🏋️", { body: `${todayBlock.group} t'attend — n'oublie pas de valider !`, tag: "seance" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
@@ -1623,7 +2004,7 @@ export default function SportApp() {
     try {
       const validatedList = overrides.validatedDays || validatedDays;
       const weightLogsNow = overrides.weightLogs || weightLogs;
-      const streakNow = computeStreakFrom(validatedList);
+      const streakNow = computeStreakFrom(validatedList, overrides.frozenDays || frozenDays);
       const lastValidated = validatedList.slice().sort().pop() || null;
       const todayBlock = program.find((b) => b.weekday === todayWeekdayFR());
       const summary = [];
@@ -1723,6 +2104,11 @@ export default function SportApp() {
             today={today}
             streak={streak}
             validatedDays={validatedDays}
+            countedDays={Array.from(countedSet(validatedDays))}
+            frozenDays={frozenDays}
+            missedDay={findMissedDay()}
+            freezesLeftFor={freezesLeftFor}
+            onToggleFreeze={toggleFreeze}
             remindersEnabled={remindersEnabled}
             toggleReminders={toggleReminders}
             onOpenDay={(day) => {
@@ -1731,7 +2117,7 @@ export default function SportApp() {
             }}
             onOpenNathan={() => setView("nathan")}
             onOpenDavid={() => setView("david")}
-            onOpenAdmin={() => setView(adminToken ? "admin" : "admin-login")}
+            onOpenAdmin={() => setView(adminSession ? "admin" : "admin-login")}
             memberInfo={memberInfo}
             memberBanner={memberBanner}
             onApplyMemberProgram={applyMemberProgram}
@@ -1743,6 +2129,7 @@ export default function SportApp() {
           <EvolutionView
             program={program}
             weightLogs={weightLogs}
+            seriesLogs={seriesLogs}
             streak={streak}
             onOpenExercise={(day, exId) => {
               setOpenDay(day);
@@ -1763,7 +2150,7 @@ export default function SportApp() {
             running={restRunning}
             autoReturn={restAutoReturn}
             setDuration={setRestDuration}
-            setRemaining={setRestRemaining}
+            setRemaining={setRestRemainingManual}
             setRunning={setRestRunning}
             setAutoReturn={setRestAutoReturn}
             waterEnabled={waterEnabled}
@@ -1782,20 +2169,18 @@ export default function SportApp() {
 
         {view === "admin-login" && (
           <AdminLoginView
-            onLoggedIn={async (token) => {
-              setAdminToken(token);
-              await storage.set(STORAGE_KEY_ADMIN_SESSION, token);
+            onLoggedIn={async (data) => {
+              await saveAdminSession(toAdminSession(data));
               setView("admin");
             }}
           />
         )}
 
-        {view === "admin" && (
+        {view === "admin" && adminSession && (
           <AdminPanelView
-            token={adminToken}
+            getToken={getAdminToken}
             onLogout={async () => {
-              setAdminToken(null);
-              await storage.set(STORAGE_KEY_ADMIN_SESSION, "");
+              await saveAdminSession(null);
               setView("accueil");
             }}
           />
@@ -1821,6 +2206,9 @@ export default function SportApp() {
             onDetailOpened={() => setPendingDetail(null)}
             noteValue={notes[todayISO()] || ""}
             setNoteForToday={setNoteForToday}
+            seriesLogs={seriesLogs}
+            updateSeriesRow={updateSeriesRow}
+            toggleSuperset={toggleSuperset}
           />
         )}
 
@@ -2230,22 +2618,34 @@ const roundBtnStyle = {
 };
 
 // ---------- Évolution : vue d'ensemble de tous les poids suivis ----------
-function EvolutionView({ program, weightLogs, streak, onOpenExercise }) {
+function EvolutionView({ program, weightLogs, seriesLogs, streak, onOpenExercise }) {
+  const today = todayISO();
   const rows = [];
   program.forEach((block) => {
     block.exercises.forEach((ex) => {
-      const history = weightLogs[ex.id] || [];
-      if (history.length === 0) return;
+      const history = (weightLogs[ex.id] || []).filter((h) => h.weight > 0);
+      // Dernière séance de cet exercice (aujourd'hui compris) : volume réel.
+      const sessions = pastSessionsFor(seriesLogs, ex.id, "9999");
+      const lastSession = sessions.find((sess) => sess.rows.some((x) => x && x.done)) || null;
+      // Exercices au poids du corps (tractions, dips…) : affichés aussi, sans charge.
+      if (history.length === 0 && !lastSession) return;
       const weeks = weeklySeries(history);
-      const first = weeks[0].weight;
-      const last = weeks[weeks.length - 1].weight;
-      const maxEver = Math.max(...history.map((h) => h.weight));
-      const totalVolume = history.reduce((sum, h) => sum + (h.volume || 0), 0);
-      rows.push({ ex, block, weeks, first, last, delta: last - first, isPR: last === maxEver && last > first, totalVolume });
+      const first = weeks.length ? weeks[0].weight : null;
+      const last = weeks.length ? weeks[weeks.length - 1].weight : null;
+      const maxEver = history.length ? Math.max(...history.map((h) => h.weight)) : null;
+      const lastVolume = lastSession ? rowsVolume(lastSession.rows) : 0;
+      rows.push({ ex, block, weeks, first, last, delta: last != null ? last - first : 0, isPR: last != null && last === maxEver && last > first, lastSession, lastVolume });
     });
   });
 
-  const grandTotalVolume = rows.reduce((sum, r) => sum + r.totalVolume, 0);
+  // Dernière séance (tous exercices) et semaine en cours, en volume réel.
+  const daysWithVolume = Object.keys(seriesLogs || {}).filter((d) => dayVolume(seriesLogs, d) > 0).sort();
+  const lastDay = daysWithVolume[daysWithVolume.length - 1] || null;
+  const lastDayVolume = lastDay ? dayVolume(seriesLogs, lastDay) : 0;
+  const monday = new Date();
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const mondayIso = localISO(monday);
+  const weekVolume = daysWithVolume.filter((d) => d >= mondayIso && d <= today).reduce((sum, d) => sum + dayVolume(seriesLogs, d), 0);
   const prCount = rows.filter((r) => r.isPR).length;
 
   if (rows.length === 0) {
@@ -2261,18 +2661,23 @@ function EvolutionView({ program, weightLogs, streak, onOpenExercise }) {
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <div style={{ flex: 1, background: "var(--surface)", borderRadius: 12, padding: "12px 10px", textAlign: "center" }}>
-          <div style={{ fontFamily: "'Roboto Mono', monospace", fontWeight: 700, fontSize: 18, color: "var(--accent)" }}>{grandTotalVolume.toLocaleString("fr-FR")}</div>
-          <div style={{ fontFamily: "Inter", fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>kg soulevés au total</div>
-        </div>
-        <div style={{ flex: 1, background: "var(--surface)", borderRadius: 12, padding: "12px 10px", textAlign: "center" }}>
-          <div style={{ fontFamily: "'Roboto Mono', monospace", fontWeight: 700, fontSize: 18, color: "var(--accent)" }}>🏆 {prCount}</div>
-          <div style={{ fontFamily: "Inter", fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>records en cours</div>
-        </div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
+        {[
+          { value: lastDayVolume ? formatVolume(lastDayVolume) : "—", label: lastDay ? `dernière séance (${shortDateFR(lastDay)})` : "dernière séance" },
+          { value: weekVolume ? formatVolume(weekVolume) : "—", label: "cette semaine" },
+          { value: String(prCount), label: prCount > 1 ? "records en cours" : "record en cours" },
+        ].map((t) => (
+          <div key={t.label} style={{ flex: 1, minWidth: 0, background: "var(--surface)", borderRadius: 12, padding: "12px 8px", textAlign: "center" }}>
+            <div style={{ fontFamily: "'Roboto Mono', monospace", fontWeight: 700, fontSize: 15, color: "var(--accent)", whiteSpace: "nowrap" }}>{t.value}</div>
+            <div style={{ fontFamily: "Inter", fontSize: 10, color: "var(--text-muted)", marginTop: 3, lineHeight: 1.3 }}>{t.label}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)", marginBottom: 14, lineHeight: 1.4 }}>
+        Volume = reps × kg des séries cochées.
       </div>
 
-      <ShareRecapButton streak={streak} prCount={prCount} totalVolume={grandTotalVolume} />
+      <ShareRecapButton streak={streak} prCount={prCount} totalVolume={weekVolume} />
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16 }}>
         {rows.map((r, i) => (
@@ -2299,11 +2704,13 @@ function EvolutionView({ program, weightLogs, streak, onOpenExercise }) {
                 {r.isPR && <span style={{ fontSize: 12 }}>🏆</span>}
               </div>
               <div style={{ fontFamily: "Inter", fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
-                {r.block.weekday} · {r.block.group}{r.totalVolume > 0 ? ` · ${r.totalVolume.toLocaleString("fr-FR")}kg de volume` : ""}
+                {r.lastSession
+                  ? `${shortDateFR(r.lastSession.date)} : ${r.lastSession.rows.filter((x) => x && x.done).map(formatSetRow).join(" · ") || "aucune série cochée"}`
+                  : `${r.block.weekday} · ${r.block.group}`}
               </div>
             </div>
             <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{r.last}kg</div>
+              <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{r.last != null ? `${formatKgFR(r.last)}kg` : "PDC"}</div>
               {r.delta !== 0 && (
                 <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 10.5, fontWeight: 700, color: r.delta > 0 ? "var(--accent)" : "var(--text-muted)" }}>
                   {r.delta > 0 ? "▲" : "▼"} {Math.abs(r.delta)}kg
@@ -2345,7 +2752,7 @@ function ShareRecapButton({ streak, prCount, totalVolume }) {
     const stats = [
       { label: "Jours de série", value: `🔥 ${streak}` },
       { label: "Records battus", value: `🏆 ${prCount}` },
-      { label: "Volume total soulevé", value: `${totalVolume.toLocaleString("fr-FR")} kg` },
+      { label: "Volume cette semaine", value: formatVolume(totalVolume) },
     ];
     let y = 220;
     stats.forEach((s) => {
@@ -2536,7 +2943,7 @@ function isoOfWeekday(day, today, todayIdx) {
   const diff = dayIdx - todayIdx;
   const d = new Date();
   d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0, 10);
+  return localISO(d);
 }
 
 function LegendDot({ color, label }) {
@@ -2813,7 +3220,7 @@ function AdminLoginView({ onLoggedIn }) {
     setError("");
     try {
       const data = await supabaseLogin(email.trim(), password);
-      onLoggedIn(data.access_token);
+      onLoggedIn(data);
     } catch (e) {
       setError(e.message || "Connexion refusée");
     }
@@ -2896,7 +3303,7 @@ function MemberProgress({ member }) {
   );
 }
 
-function AdminPanelView({ token, onLogout }) {
+function AdminPanelView({ getToken, onLogout }) {
   const [members, setMembers] = useState([]);
   const [loadingList, setLoadingList] = useState(true);
   const [error, setError] = useState("");
@@ -2908,6 +3315,7 @@ function AdminPanelView({ token, onLogout }) {
   const loadMembers = async () => {
     setLoadingList(true);
     try {
+      const token = await getToken();
       const rows = await supabaseRequest("/rest/v1/members?select=*&order=created_at.desc", { token });
       setMembers(rows || []);
     } catch (e) {
@@ -2917,13 +3325,14 @@ function AdminPanelView({ token, onLogout }) {
   };
 
   useEffect(() => {
-    if (SUPABASE_CONFIGURED && token) loadMembers();
-  }, [token]);
+    if (SUPABASE_CONFIGURED) loadMembers();
+  }, []);
 
   const addMember = async () => {
     if (!name.trim() || !email.trim()) return;
     try {
       const code = makeInviteCode();
+      const token = await getToken();
       await supabaseRequest("/rest/v1/members", {
         method: "POST",
         token,
@@ -2940,6 +3349,7 @@ function AdminPanelView({ token, onLogout }) {
 
   const updateMember = async (id, patch) => {
     try {
+      const token = await getToken();
       await supabaseRequest(`/rest/v1/members?id=eq.${id}`, { method: "PATCH", token, body: patch });
       loadMembers();
     } catch (e) {
@@ -2949,6 +3359,7 @@ function AdminPanelView({ token, onLogout }) {
 
   const deleteMember = async (id) => {
     try {
+      const token = await getToken();
       await supabaseRequest(`/rest/v1/members?id=eq.${id}`, { method: "DELETE", token });
       loadMembers();
     } catch (e) {
@@ -2958,6 +3369,7 @@ function AdminPanelView({ token, onLogout }) {
 
   const uploadPdf = async (id, file) => {
     try {
+      const token = await getToken();
       const url = await supabaseUploadPdf(file, token);
       await updateMember(id, { pdf_url: url, pdf_name: file.name });
     } catch (e) {
@@ -3086,7 +3498,7 @@ function AdminPanelView({ token, onLogout }) {
 }
 
 
-function AccueilView({ program, today, streak, validatedDays, remindersEnabled, toggleReminders, onOpenDay, onOpenNathan, onOpenDavid, onOpenAdmin, memberInfo, memberBanner, onApplyMemberProgram, onDismissMemberBanner }) {
+function AccueilView({ program, today, streak, validatedDays, countedDays, frozenDays, missedDay, freezesLeftFor, onToggleFreeze, remindersEnabled, toggleReminders, onOpenDay, onOpenNathan, onOpenDavid, onOpenAdmin, memberInfo, memberBanner, onApplyMemberProgram, onDismissMemberBanner }) {
   const [showCalendar, setShowCalendar] = useState(false);
 
   return (
@@ -3156,9 +3568,23 @@ function AccueilView({ program, today, streak, validatedDays, remindersEnabled, 
             📅
           </button>
         </div>
+        {missedDay && (
+          <FreezePrompt
+            iso={missedDay}
+            left={freezesLeftFor(missedDay)}
+            onFreeze={() => onToggleFreeze(missedDay)}
+            onOpenCalendar={() => setShowCalendar(true)}
+          />
+        )}
         {showCalendar && (
           <div style={{ marginTop: 14 }}>
-            <StreakCalendar validatedDays={validatedDays} />
+            <StreakCalendar
+              countedDays={countedDays}
+              frozenDays={frozenDays}
+              program={program}
+              freezesLeftFor={freezesLeftFor}
+              onToggleFreeze={onToggleFreeze}
+            />
           </div>
         )}
       </div>
@@ -3259,8 +3685,74 @@ function AccueilView({ program, today, streak, validatedDays, remindersEnabled, 
   );
 }
 
-// Calendrier mensuel : un point vert sur chaque jour où une séance a été validée.
-function StreakCalendar({ validatedDays }) {
+// Icône flocon (gel de la flamme), même trait que les autres pictos.
+function SnowflakeIcon({ size = 14, color = "currentColor" }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="12" y1="2" x2="12" y2="22" />
+      <line x1="3.3" y1="7" x2="20.7" y2="17" />
+      <line x1="3.3" y1="17" x2="20.7" y2="7" />
+      <polyline points="9.5 4 12 6.5 14.5 4" />
+      <polyline points="9.5 20 12 17.5 14.5 20" />
+    </svg>
+  );
+}
+
+const ICE = "#7CC4F2";
+
+function formatDayFR(iso) {
+  const d = new Date(iso + "T12:00:00");
+  return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+// Bandeau "tu as oublié de valider ?" : propose de geler le jour manqué.
+function FreezePrompt({ iso, left, onFreeze, onOpenCalendar }) {
+  return (
+    <div
+      style={{
+        marginTop: 12,
+        borderRadius: 12,
+        padding: "10px 12px",
+        background: "rgba(124,196,242,0.08)",
+        border: "1px solid rgba(124,196,242,0.35)",
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        flexWrap: "wrap",
+      }}
+    >
+      <span style={{ color: ICE, display: "flex" }}><SnowflakeIcon size={18} /></span>
+      <div style={{ flex: "1 1 160px", minWidth: 0 }}>
+        <div style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 12.5, color: "var(--text)" }}>
+          Séance du {formatDayFR(iso)} non validée
+        </div>
+        <div style={{ fontFamily: "Inter", fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
+          Tu l'as faite mais oublié de valider ? Gèle ce jour pour garder ta flamme.
+        </div>
+      </div>
+      {left > 0 ? (
+        <button
+          onClick={onFreeze}
+          style={{ border: "none", borderRadius: 9, padding: "8px 12px", background: ICE, color: "#0E1A22", fontFamily: "Inter", fontWeight: 700, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}
+        >
+          Geler ({left} restant{left > 1 ? "s" : ""})
+        </button>
+      ) : (
+        <button
+          onClick={onOpenCalendar}
+          style={{ border: "1px solid var(--surface-raised)", borderRadius: 9, padding: "8px 12px", background: "none", color: "var(--text-muted)", fontFamily: "Inter", fontSize: 11.5, cursor: "pointer", whiteSpace: "nowrap" }}
+        >
+          Plus de gel ce mois-ci
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Calendrier mensuel : jours comptés en orange (séance validée ou séries
+// cochées), jours gelés en bleu glace. Toucher un jour de séance manqué le
+// gèle (2 par mois) ; toucher un jour gelé le dégèle.
+function StreakCalendar({ countedDays, frozenDays, program, freezesLeftFor, onToggleFreeze }) {
   const [monthOffset, setMonthOffset] = useState(0);
   const base = new Date();
   base.setDate(1);
@@ -3272,6 +3764,12 @@ function StreakCalendar({ validatedDays }) {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const monthLabel = base.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   const todayIso = todayISO();
+  const monthIso = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  const left = freezesLeftFor(monthIso);
+  const trainingWeekdays = new Set(program.map((b) => b.weekday));
+  // Les séances "manquées" ne comptent qu'à partir de la première séance
+  // faite dans l'appli (avant, l'appli n'était pas encore utilisée).
+  const firstIso = [...countedDays, ...frozenDays].sort()[0] || null;
 
   const cells = [];
   for (let i = 0; i < startOffset; i++) cells.push(null);
@@ -3280,9 +3778,9 @@ function StreakCalendar({ validatedDays }) {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <button onClick={() => setMonthOffset((m) => m - 1)} style={{ border: "none", background: "none", color: "var(--text-muted)", fontSize: 16, cursor: "pointer" }}>‹</button>
+        <button onClick={() => setMonthOffset((m) => m - 1)} aria-label="Mois précédent" style={{ border: "none", background: "none", color: "var(--text-muted)", fontSize: 16, cursor: "pointer" }}>‹</button>
         <span style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 12.5, color: "var(--text)", textTransform: "capitalize" }}>{monthLabel}</span>
-        <button onClick={() => setMonthOffset((m) => Math.min(0, m + 1))} style={{ border: "none", background: "none", color: "var(--text-muted)", fontSize: 16, cursor: "pointer", opacity: monthOffset === 0 ? 0.3 : 1 }} disabled={monthOffset === 0}>›</button>
+        <button onClick={() => setMonthOffset((m) => Math.min(0, m + 1))} aria-label="Mois suivant" style={{ border: "none", background: "none", color: "var(--text-muted)", fontSize: 16, cursor: "pointer", opacity: monthOffset === 0 ? 0.3 : 1 }} disabled={monthOffset === 0}>›</button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 4 }}>
         {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
@@ -3293,26 +3791,211 @@ function StreakCalendar({ validatedDays }) {
         {cells.map((d, i) => {
           if (d === null) return <div key={i} />;
           const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-          const done = validatedDays.includes(iso);
+          const frozen = frozenDays.includes(iso);
+          const done = !frozen && countedDays.includes(iso);
           const isToday = iso === todayIso;
+          const weekday = WEEKDAYS[(new Date(year, month, d).getDay() + 6) % 7];
+          const missed = !frozen && !done && !!firstIso && iso > firstIso && iso < todayIso && trainingWeekdays.has(weekday);
+          const canFreeze = missed && left > 0;
+          const clickable = frozen || canFreeze;
           return (
-            <div
+            <button
               key={i}
+              onClick={clickable ? () => onToggleFreeze(iso) : undefined}
+              disabled={!clickable}
+              aria-label={frozen ? `Dégeler le ${d}` : canFreeze ? `Geler le ${d}` : `${d}`}
               style={{
                 aspectRatio: "1",
                 borderRadius: 7,
+                padding: 0,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontFamily: "'Roboto Mono', monospace",
                 fontSize: 10,
-                fontWeight: done ? 700 : 500,
-                background: done ? "var(--accent)" : "var(--surface-raised)",
-                color: done ? "#12161A" : "var(--text-muted)",
-                border: isToday ? "1px solid var(--text)" : "1px solid transparent",
+                fontWeight: done || frozen ? 700 : 500,
+                background: frozen ? "rgba(124,196,242,0.22)" : done ? "var(--accent)" : "var(--surface-raised)",
+                color: frozen ? ICE : done ? "#12161A" : "var(--text-muted)",
+                border: isToday ? "1px solid var(--text)" : missed ? "1px dashed rgba(124,196,242,0.55)" : "1px solid transparent",
+                cursor: clickable ? "pointer" : "default",
+                opacity: 1,
               }}
             >
-              {d}
+              {frozen ? <SnowflakeIcon size={12} color={ICE} /> : d}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", marginTop: 10, fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)" }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: "var(--accent)" }} />Séance faite</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 5 }}><SnowflakeIcon size={11} color={ICE} />Jour gelé</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, border: "1px dashed rgba(124,196,242,0.7)" }} />Séance manquée</span>
+      </div>
+      <div style={{ marginTop: 8, fontFamily: "Inter", fontSize: 11, color: "var(--text-muted)", lineHeight: 1.45 }}>
+        <span style={{ color: ICE, fontWeight: 700 }}>{left}/{FREEZES_PER_MONTH} gel{FREEZES_PER_MONTH > 1 ? "s" : ""}</span> restant{left > 1 ? "s" : ""} en {base.toLocaleDateString("fr-FR", { month: "long" })}. Touche une séance manquée pour la geler, ou un jour gelé pour annuler.
+      </div>
+    </div>
+  );
+}
+
+// ---------- Tableau des séries d'un exercice ----------
+// Une ligne par série : n° | reps | kg | coche. Les cases sont vides, on y
+// tape soi-même les reps et la charge.
+function SeriesTable({ ex, rows, last, onChange }) {
+  const timed = isTimedExercise(ex);
+
+  // Exercice "simple" (muscle-up) : juste un bouton Valider, sans tableau.
+  if (ex.simple) {
+    const done = !!(rows[0] || {}).done;
+    return (
+      <button
+        onClick={() => {
+          if (!done) { try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {} }
+          onChange(0, { done: !done });
+        }}
+        aria-label={done ? `Annuler ${ex.name}` : `Valider ${ex.name}`}
+        style={{
+          width: "100%",
+          marginTop: 10,
+          height: 36,
+          border: done ? "none" : "1.5px solid var(--accent)",
+          borderRadius: 9,
+          background: done ? "var(--success)" : "transparent",
+          color: done ? "#12161A" : "var(--accent)",
+          fontFamily: "Inter",
+          fontWeight: 700,
+          fontSize: 13,
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+        }}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="4 12.5 9.5 18 20 6.5" />
+        </svg>
+        {done ? "Fait" : "Valider"}
+      </button>
+    );
+  }
+  // Colonne "séance dernière" : ce que tu as fait la dernière fois, série par
+  // série (lecture seule), à côté des cases à remplir.
+  const showLast = !!(last && last.rows.some(rowHasData));
+  const lastCol = showLast ? " minmax(58px, 0.9fr)" : "";
+  const cols = timed ? `40px${lastCol} 1fr 30px` : `40px${lastCol} 1fr 1fr 30px`;
+
+  // Cases vides : c'est à toi de taper les reps et les kg. Cocher une série
+  // ne remplit rien automatiquement.
+  const toggle = (i) => {
+    const row = rows[i] || {};
+    if (!row.done) {
+      try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    }
+    onChange(i, { done: !row.done });
+  };
+
+  const headStyle = { fontFamily: "Inter", fontSize: 9.5, fontWeight: 700, letterSpacing: "0.5px", color: "var(--text-muted)", textTransform: "uppercase", textAlign: "center" };
+  const cellInput = {
+    width: "100%",
+    minWidth: 0,
+    boxSizing: "border-box",
+    height: 30,
+    border: "1px solid transparent",
+    background: "var(--surface-raised)",
+    color: "var(--text)",
+    borderRadius: 7,
+    padding: "0 6px",
+    fontFamily: "'Roboto Mono', monospace",
+    fontSize: 13,
+    fontWeight: 700,
+    outline: "none",
+    textAlign: "center",
+  };
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 6, marginBottom: 4 }}>
+        <div style={headStyle}>Série</div>
+        {showLast && <div style={{ ...headStyle, color: "var(--accent)", opacity: 0.85 }}>{shortDateFR(last.date)}</div>}
+        <div style={headStyle}>{timed ? "Durée" : "Reps"}</div>
+        {!timed && <div style={headStyle}>Kg</div>}
+        <div />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {Array.from({ length: ex.sets }).map((_, i) => {
+          const row = rows[i] || {};
+          const done = !!row.done;
+          const inputStyle = {
+            ...cellInput,
+            background: done ? "rgba(74,222,148,0.10)" : "var(--surface-raised)",
+            color: done ? "var(--success)" : "var(--text)",
+          };
+          return (
+            <div key={i} style={{ display: "grid", gridTemplateColumns: cols, gap: 6, alignItems: "center" }}>
+              <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 11.5, fontWeight: 700, color: done ? "var(--success)" : "var(--text-muted)", textAlign: "center" }}>
+                {i + 1}/{ex.sets}
+              </div>
+              {showLast && (
+                <div
+                  title="Séance dernière"
+                  style={{
+                    fontFamily: "'Roboto Mono', monospace",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: "var(--text-muted)",
+                    textAlign: "center",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    minWidth: 0,
+                  }}
+                >
+                  {last.rows[i] && rowHasData(last.rows[i]) ? formatSetRow(last.rows[i]) : "—"}
+                </div>
+              )}
+              <input
+                type="text"
+                inputMode={timed ? "text" : "numeric"}
+                value={row.reps || ""}
+                placeholder=""
+                onChange={(e) => onChange(i, { reps: e.target.value.slice(0, 12) })}
+                onFocus={(e) => e.target.select()}
+                aria-label={`Série ${i + 1} : ${timed ? "durée" : "répétitions"}`}
+                style={inputStyle}
+              />
+              {!timed && (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={row.kg || ""}
+                  placeholder=""
+                  onChange={(e) => onChange(i, { kg: e.target.value.replace(/[^0-9.,]/g, "").slice(0, 6) })}
+                  onFocus={(e) => e.target.select()}
+                  aria-label={`Série ${i + 1} : charge en kg`}
+                  style={inputStyle}
+                />
+              )}
+              <button
+                onClick={() => toggle(i)}
+                aria-label={done ? `Annuler la série ${i + 1}` : `Valider la série ${i + 1}`}
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 8,
+                  border: done ? "none" : "1.5px solid var(--accent)",
+                  background: done ? "var(--success)" : "transparent",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={done ? "#12161A" : "var(--accent)"} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: done ? 1 : 0.55 }}>
+                  <polyline points="4 12.5 9.5 18 20 6.5" />
+                </svg>
+              </button>
             </div>
           );
         })}
@@ -3321,7 +4004,7 @@ function StreakCalendar({ validatedDays }) {
   );
 }
 
-function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearDay, onCreer, weights, setWeight, weightLogs, logEvolution, validateSession, validatedToday, initialDetail, onDetailOpened, noteValue, setNoteForToday }) {
+function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearDay, onCreer, weights, setWeight, weightLogs, logEvolution, validateSession, validatedToday, initialDetail, onDetailOpened, noteValue, setNoteForToday, seriesLogs, updateSeriesRow, toggleSuperset }) {
   const [detailFor, setDetailFor] = useState(null);
   const [noteDraft, setNoteDraft] = useState(noteValue || "");
 
@@ -3365,10 +4048,7 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
   const sessionPct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
   const allDone = totalSets > 0 && doneSets >= totalSets;
 
-  const bumpWithFeedback = (ex) => {
-    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
-    bumpSet(ex, weekday);
-  };
+  const todaySeries = (seriesLogs || {})[todayISO()] || {};
 
   return (
     <div>
@@ -3415,14 +4095,14 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
           const complete = done >= ex.sets;
           const next = block.exercises[idx + 1];
           const prev = block.exercises[idx - 1];
-          const supersetWithNext = ex.superset && next && next.superset === ex.superset;
-          const supersetWithPrev = ex.superset && prev && prev.superset === ex.superset;
+          const { withNext: supersetWithNext, withPrev: supersetWithPrev } = supersetLinks(block.exercises, idx);
+          const inSuperset = supersetWithNext || supersetWithPrev;
           return (
             <div key={ex.id}>
               {supersetWithPrev && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, paddingLeft: 20, margin: "-2px 0 2px" }}>
-                  <div style={{ width: 2, height: 14, background: "var(--accent)", borderRadius: 1 }} />
-                  <span style={{ fontFamily: "Inter", fontSize: 10, fontWeight: 700, color: "var(--accent)", textTransform: "uppercase", letterSpacing: "0.4px" }}>
+                  <div style={{ width: 2, height: 14, background: "var(--superset)", borderRadius: 1 }} />
+                  <span style={{ fontFamily: "Inter", fontSize: 10, fontWeight: 700, color: "var(--superset)", textTransform: "uppercase", letterSpacing: "0.4px" }}>
                     Superset — enchaîne sans repos
                   </span>
                 </div>
@@ -3432,8 +4112,8 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
                   background: "var(--surface)",
                   borderRadius: 12,
                   padding: "14px",
-                  border: complete ? "1px solid var(--success)" : ex.superset ? "1px solid rgba(243,113,33,0.35)" : "1px solid transparent",
-                  borderLeft: ex.superset ? "3px solid var(--accent)" : undefined,
+                  border: complete ? "1px solid var(--success)" : inSuperset ? "1px solid rgba(229,72,77,0.45)" : "1px solid transparent",
+                  borderLeft: inSuperset ? "3px solid var(--superset)" : undefined,
                   transition: "border 0.2s ease",
                 }}
               >
@@ -3445,33 +4125,66 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
                     <MachineThumb group={block.group} name={ex.name} size={44} />
                     <div>
                       <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: 14.5, color: complete ? "var(--success)" : "var(--text)" }}>{ex.name}</div>
-                      <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 11.5, color: "var(--text-muted)", marginTop: 2 }}>{ex.sets} séries × {ex.reps}</div>
+                      <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 11.5, color: "var(--text-muted)", marginTop: 2 }}>{ex.simple ? ex.reps : `${ex.sets} séries × ${ex.reps}`}</div>
                     </div>
                   </button>
-                  <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                    {complete && (
-                      <button onClick={() => resetSet(ex.id)} style={smallBtnStyle} aria-label="Réinitialiser">↺</button>
+                  <div style={{ display: "flex", gap: 6, flexShrink: 0, alignItems: "center" }}>
+                    {(inSuperset || (next && !next.simple)) && !ex.simple && toggleSuperset && (
+                      <button
+                        onClick={() => toggleSuperset(weekday, ex.id)}
+                        aria-pressed={inSuperset}
+                        title={inSuperset ? "Retirer du superset" : `Superset avec « ${next ? next.name : ""} »`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4,
+                          border: inSuperset ? "1px solid var(--superset)" : "1px solid var(--surface-raised)",
+                          background: inSuperset ? "var(--superset)" : "transparent",
+                          color: inSuperset ? "#FFFFFF" : "var(--text-muted)",
+                          borderRadius: 7,
+                          padding: "4px 7px",
+                          fontFamily: "Inter",
+                          fontWeight: 700,
+                          fontSize: 10.5,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+                          <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+                        </svg>
+                        Superset
+                      </button>
                     )}
-                    <button
-                      onClick={() => bumpWithFeedback(ex)}
-                      disabled={complete}
-                      style={{ ...smallBtnStyle, background: complete ? "var(--success)" : "var(--accent)", color: "#12161A", fontWeight: 700, cursor: complete ? "default" : "pointer", opacity: complete ? 0.85 : 1 }}
-                    >
-                      {complete ? "✓" : "Série +1"}
-                    </button>
+                    <span style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 11, fontWeight: 700, color: complete ? "var(--success)" : "var(--accent)" }}>
+                      {Math.min(done, ex.sets)}/{ex.sets}
+                    </span>
+                    {(done > 0 || (todaySeries[ex.id] || []).some((r) => r.reps || r.kg)) && (
+                      <button onClick={() => resetSet(ex.id)} style={{ ...smallBtnStyle, padding: "5px 9px" }} aria-label="Effacer les séries du jour" title="Effacer les séries du jour">↺</button>
+                    )}
                   </div>
                 </div>
-                <div style={{ marginTop: 10, marginLeft: 56 }}>
-                  <TallyMarks done={done} total={ex.sets} />
-                </div>
+                <SeriesTable
+                  ex={ex}
+                  rows={todaySeries[ex.id] || []}
+                  last={pastSessionsFor(seriesLogs, ex.id)[0] || null}
+                  onChange={(i, patch) => updateSeriesRow(ex, weekday, i, patch, block)}
+                />
                 {ex.note && (
                   <div style={{ marginTop: 8, marginLeft: 56, fontFamily: "Inter", fontSize: 11, color: "var(--text-muted)", fontStyle: "italic", lineHeight: 1.4 }}>
-                    💬 {ex.note}{ex.rest && ex.rest !== "—" ? ` · Repos ${ex.rest}` : ""}
+                    💬 {ex.note}{supersetWithNext ? " · Sans repos : enchaîne avec l'exercice suivant" : supersetWithPrev ? ` · Repos ${SUPERSET_REST} après le superset` : ex.rest && ex.rest !== "—" ? ` · Repos ${ex.rest}` : ""}
                   </div>
                 )}
               </div>
               {supersetWithNext && (
-                <div style={{ height: 6, borderLeft: "2px dashed var(--accent)", marginLeft: 20, opacity: 0.5 }} />
+                <div style={{ height: 6, borderLeft: "2px dashed var(--superset)", marginLeft: 20, opacity: 0.6 }} />
+              )}
+              {supersetWithPrev && !supersetWithNext && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, paddingLeft: 20, marginTop: 4 }}>
+                  <span style={{ fontFamily: "Inter", fontSize: 10, fontWeight: 700, color: "var(--superset)", textTransform: "uppercase", letterSpacing: "0.4px" }}>
+                    Fin du superset — {SUPERSET_REST} de repos
+                  </span>
+                </div>
               )}
             </div>
           );
@@ -3536,6 +4249,7 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
           setWeight={(v) => setWeight(detailExercise.id, v)}
           history={weightLogs[detailExercise.id] || []}
           logEvolution={(v) => logEvolution(detailExercise.id, v, detailExercise)}
+          seriesLogs={seriesLogs}
           onClose={() => setDetailFor(null)}
         />
       )}
@@ -3546,7 +4260,7 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
 // Tapping an exercise opens this: two tabs, exactly what the user asked for —
 // "Voir la machine" (a big look at the station to use) and "Écrire l'évolution"
 // (log this week's weight + see the progression graph), Lyfta-style.
-function ExerciseDetailModal({ exercise, group, weightValue, setWeight, history, logEvolution, onClose }) {
+function ExerciseDetailModal({ exercise, group, weightValue, setWeight, history, logEvolution, onClose, seriesLogs }) {
   const [tab, setTab] = useState("machine");
 
   return (
@@ -3584,7 +4298,7 @@ function ExerciseDetailModal({ exercise, group, weightValue, setWeight, history,
         {tab === "machine" && <MachinePanel exercise={exercise} group={group} />}
         {tab === "muscles" && <MusclesWorkedPanel exercise={exercise} group={group} />}
         {tab === "evolution" && (
-          <EvolutionPanel exercise={exercise} weightValue={weightValue} setWeight={setWeight} history={history} logEvolution={logEvolution} />
+          <EvolutionPanel exercise={exercise} weightValue={weightValue} setWeight={setWeight} history={history} logEvolution={logEvolution} seriesLogs={seriesLogs} />
         )}
       </div>
     </div>
@@ -3946,12 +4660,15 @@ function RealisticMachine({ icon, size = 140 }) {
   }
 }
 
-function EvolutionPanel({ exercise, weightValue, setWeight, history, logEvolution }) {
+function EvolutionPanel({ exercise, weightValue, setWeight, history, logEvolution, seriesLogs }) {
   const weeks = weeklySeries(history);
   const prevMax = history.length ? Math.max(...history.map((h) => h.weight)) : 0;
   const [justPR, setJustPR] = useState(false);
-  const totalVolume = history.reduce((sum, h) => sum + (h.volume || 0), 0);
-  const lastVolume = history.length ? history[history.length - 1].volume : null;
+  // Séances réelles de cet exercice (aujourd'hui compris), avec leurs séries.
+  const sessions = pastSessionsFor(seriesLogs, exercise.id, "9999");
+  const withVolume = sessions.filter((sess) => rowsVolume(sess.rows) > 0);
+  const lastVolume = withVolume.length ? rowsVolume(withVolume[0].rows) : null;
+  const bestVolume = withVolume.length ? Math.max(...withVolume.map((sess) => rowsVolume(sess.rows))) : null;
 
   const handleSave = () => {
     const w = Number(weightValue);
@@ -4013,17 +4730,35 @@ function EvolutionPanel({ exercise, weightValue, setWeight, history, logEvolutio
         <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
           <div style={{ flex: 1, background: "var(--surface-raised)", borderRadius: 10, padding: "10px 12px" }}>
             <div style={{ fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)" }}>Volume dernière séance</div>
-            <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{lastVolume.toLocaleString("fr-FR")} kg</div>
+            <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{formatVolume(lastVolume)}</div>
           </div>
           <div style={{ flex: 1, background: "var(--surface-raised)", borderRadius: 10, padding: "10px 12px" }}>
-            <div style={{ fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)" }}>Volume cumulé</div>
-            <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{totalVolume.toLocaleString("fr-FR")} kg</div>
+            <div style={{ fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)" }}>Meilleure séance</div>
+            <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{formatVolume(bestVolume)}</div>
+          </div>
+        </div>
+      )}
+
+      {sessions.length > 0 && (
+        <div style={{ marginBottom: 18 }}>
+          <div style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 12, letterSpacing: "0.4px", color: "var(--text-muted)", marginBottom: 8, textTransform: "uppercase" }}>
+            Séances précédentes
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {sessions.slice(0, 8).map((sess) => (
+              <div key={sess.date} style={{ display: "grid", gridTemplateColumns: "58px 1fr", gap: 8, alignItems: "baseline", background: "var(--surface-raised)", borderRadius: 8, padding: "7px 10px" }}>
+                <span style={{ fontFamily: "Inter", fontSize: 11, fontWeight: 700, color: "var(--text-muted)" }}>{shortDateFR(sess.date)}</span>
+                <span style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 11.5, color: "var(--text)", minWidth: 0, overflowWrap: "anywhere" }}>
+                  {sess.rows.filter(rowHasData).map(formatSetRow).join("  ·  ")}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
       <div style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 12, letterSpacing: "0.4px", color: "var(--text-muted)", marginBottom: 10, textTransform: "uppercase" }}>
-        Progression par mois
+        Progression par séance
       </div>
       <div className="track-bg" style={{ borderRadius: 16, padding: "16px 14px 10px", position: "relative", overflow: "hidden" }}>
         <ProgressionChart weeks={weeks} />
@@ -4067,7 +4802,7 @@ function ProgressionChart({ weeks }) {
           <g key={i}>
             <circle cx={p.x} cy={p.y} r="4" fill="var(--accent)" stroke="var(--surface)" strokeWidth="1.5" />
             <text x={p.x} y={H - padB + 14} fontSize="8.5" fill="var(--text-muted)" fontFamily="Inter" textAnchor="middle">
-              {p.label.replace(/\s\d{4}$/, "")}
+              {p.label}
             </text>
           </g>
         ))}
@@ -4320,6 +5055,7 @@ const rootStyle = {
   "--accent": "#F37121",
   "--accent-dark": "#C2560F",
   "--success": "#4ADE94",
+  "--superset": "#E5484D",
   "--text": "#F5F6F3",
   "--text-muted": "#8B9199",
   background: "var(--bg)",

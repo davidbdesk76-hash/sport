@@ -1,4 +1,4 @@
-const CACHE_NAME = "ma-semaine-v1";
+const CACHE_NAME = "ma-semaine-v1.5.0";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -20,5 +20,19 @@ self.addEventListener("fetch", (event) => {
         return response;
       })
       .catch(() => caches.match(event.request))
+  );
+});
+
+// Appui sur une notification (repos terminé, eau, séance) : on ramène
+// l'appli au premier plan, ou on l'ouvre si elle était fermée.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      return self.clients.openWindow ? self.clients.openWindow("/") : undefined;
+    })
   );
 });
