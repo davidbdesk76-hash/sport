@@ -1482,7 +1482,13 @@ export default function SportApp() {
   // Démarre le chrono de repos avec la durée de l'exercice (ou la dernière
   // durée utilisée à défaut), bascule sur l'écran chrono, et note qu'il faudra
   // revenir automatiquement à la séance une fois le repos terminé.
-  const startRestTimer = (restLabel) => {
+  // Exercice sur lequel revenir à la fin du repos (celui qu'on vient de
+  // valider, ou le suivant s'il est terminé).
+  const [returnToEx, setReturnToEx] = useState(null);
+
+  const startRestTimer = (restLabel, targetExId = null) => {
+    setReturnToEx(targetExId);
+    try { window.scrollTo(0, 0); } catch (e) {}
     const seconds = parseRestSeconds(restLabel) || restDuration;
     // Si le chrono tournait déjà, l'effet ne se relance pas : on recale ici.
     restEndRef.current = Date.now() + seconds * 1000;
@@ -1656,7 +1662,7 @@ export default function SportApp() {
     // Lance automatiquement le chrono de repos, sauf pour les exercices sans
     // repos défini (cardio/mobilité en minutes, ex.rest === "—").
     if (ex.rest !== "—") {
-      startRestTimer(ex.rest);
+      startRestTimer(ex.rest, ex.id);
     }
   };
 
@@ -1736,7 +1742,12 @@ export default function SportApp() {
       const sessionDone = block
         ? block.exercises.every((e) => (e.id === ex.id ? doneCount : nextProgress[`${date}:${e.id}`] || 0) >= e.sets)
         : false;
-      if (!sessionDone) startRestTimer(restLabel);
+      if (!sessionDone) {
+        // Exercice terminé → on reviendra sur le suivant ; sinon sur celui-ci.
+        const nextEx = block && idxInBlock >= 0 ? block.exercises[idxInBlock + 1] : null;
+        const target = doneCount >= ex.sets && nextEx ? nextEx.id : ex.id;
+        startRestTimer(restLabel, target);
+      }
     }
   };
 
@@ -2160,6 +2171,11 @@ export default function SportApp() {
             onSetBottles={setWaterFor}
             onAddBottle={addBottle}
             onRemoveBottle={removeBottle}
+            onBackToSession={() => {
+              setRestRunning(false);
+              setRestAutoReturn(false);
+              setView("jour");
+            }}
           />
         )}
 
@@ -2204,6 +2220,8 @@ export default function SportApp() {
             validatedToday={validatedToday}
             initialDetail={pendingDetail}
             onDetailOpened={() => setPendingDetail(null)}
+            scrollToEx={returnToEx}
+            onScrolledToEx={() => setReturnToEx(null)}
             noteValue={notes[todayISO()] || ""}
             setNoteForToday={setNoteForToday}
             seriesLogs={seriesLogs}
@@ -2372,8 +2390,8 @@ function BottleIcon({ filled, size = 30 }) {
   );
 }
 
-function ChronoView({ duration, remaining, running, autoReturn, setDuration, setRemaining, setRunning, setAutoReturn, waterEnabled, waterRemaining, onToggleWater, bottleCount, onSetBottles, onAddBottle, onRemoveBottle }) {
-  const PRESETS = [30, 60, 90, 120, 180];
+function ChronoView({ duration, remaining, running, autoReturn, setDuration, setRemaining, setRunning, setAutoReturn, waterEnabled, waterRemaining, onToggleWater, bottleCount, onSetBottles, onAddBottle, onRemoveBottle, onBackToSession }) {
+  const PRESETS = [20, 30, 60, 90, 120, 180];
 
   const choosePreset = (s) => {
     setAutoReturn(false);
@@ -2418,18 +2436,18 @@ function ChronoView({ duration, remaining, running, autoReturn, setDuration, set
       )}
       <div className="track-bg" style={{ borderRadius: 20, padding: "30px 20px", width: "100%", display: "flex", flexDirection: "column", alignItems: "center", position: "relative", overflow: "hidden" }}>
         {/* petites touches déco pour ne pas laisser le fond trop vide */}
-        <div style={{ position: "absolute", top: 14, left: 16, opacity: 0.22 }}>
+        <div style={{ position: "absolute", pointerEvents: "none", top: 14, left: 16, opacity: 0.22 }}>
           <Pictogram icon="dumbbell" size={26} />
         </div>
-        <div style={{ position: "absolute", top: 14, right: 16, opacity: 0.22, transform: "scaleX(-1)" }}>
+        <div style={{ position: "absolute", pointerEvents: "none", top: 14, right: 16, opacity: 0.22, transform: "scaleX(-1)" }}>
           <Pictogram icon="dumbbell" size={26} />
         </div>
-        <div style={{ position: "absolute", bottom: 10, left: "50%", transform: "translateX(-50%)", opacity: 0.14, fontSize: 46, lineHeight: 1 }}>
+        <div style={{ position: "absolute", pointerEvents: "none", bottom: 10, left: "50%", transform: "translateX(-50%)", opacity: 0.14, fontSize: 46, lineHeight: 1 }}>
           ⏱
         </div>
 
         {/* anneaux concentriques discrets derrière le cercle, pour la profondeur */}
-        <svg width="260" height="260" viewBox="0 0 260 260" style={{ position: "absolute", top: 14, opacity: 0.25 }}>
+        <svg width="260" height="260" viewBox="0 0 260 260" style={{ position: "absolute", pointerEvents: "none", top: 14, opacity: 0.25 }}>
           <circle cx="130" cy="130" r="118" fill="none" stroke="var(--accent)" strokeWidth="1" strokeDasharray="2 6" />
           <circle cx="130" cy="130" r="128" fill="none" stroke="var(--accent)" strokeWidth="1" strokeDasharray="1 8" />
         </svg>
@@ -2483,9 +2501,17 @@ function ChronoView({ duration, remaining, running, autoReturn, setDuration, set
         <button onClick={reset} style={{ border: "none", background: "none", color: "var(--text-muted)", fontFamily: "Inter", fontSize: 11.5, marginTop: 14, cursor: "pointer", textDecoration: "underline" }}>
           Réinitialiser
         </button>
+        {autoReturn && onBackToSession && (
+          <button
+            onClick={onBackToSession}
+            style={{ marginTop: 14, border: "1px solid var(--accent)", background: "transparent", color: "var(--accent)", borderRadius: 10, padding: "9px 16px", fontFamily: "Inter", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}
+          >
+            Passer le repos et revenir à la séance
+          </button>
+        )}
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 20, flexWrap: "wrap", justifyContent: "center" }}>
+      <div style={{ display: "flex", gap: 6, marginTop: 20, flexWrap: "wrap", justifyContent: "center" }}>
         {PRESETS.map((s) => (
           <button
             key={s}
@@ -2493,7 +2519,7 @@ function ChronoView({ duration, remaining, running, autoReturn, setDuration, set
             style={{
               border: duration === s ? "1px solid var(--accent)" : "1px solid var(--surface-raised)",
               borderRadius: 20,
-              padding: "9px 16px",
+              padding: "9px 11px",
               fontFamily: "Inter",
               fontWeight: 700,
               fontSize: 12.5,
@@ -4004,8 +4030,25 @@ function SeriesTable({ ex, rows, last, onChange }) {
   );
 }
 
-function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearDay, onCreer, weights, setWeight, weightLogs, logEvolution, validateSession, validatedToday, initialDetail, onDetailOpened, noteValue, setNoteForToday, seriesLogs, updateSeriesRow, toggleSuperset }) {
+function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearDay, onCreer, weights, setWeight, weightLogs, logEvolution, validateSession, validatedToday, initialDetail, onDetailOpened, noteValue, setNoteForToday, seriesLogs, updateSeriesRow, toggleSuperset, scrollToEx, onScrolledToEx }) {
   const [detailFor, setDetailFor] = useState(null);
+
+  // Retour après le repos : on se replace sur l'exercice en cours.
+  useEffect(() => {
+    if (!scrollToEx) return undefined;
+    const t = setTimeout(() => {
+      const el = document.querySelector(`[data-ex-id="${scrollToEx}"]`);
+      if (el) {
+        try {
+          el.scrollIntoView({ block: "center", behavior: "auto" });
+        } catch (e) {
+          el.scrollIntoView();
+        }
+      }
+      if (onScrolledToEx) onScrolledToEx();
+    }, 60);
+    return () => clearTimeout(t);
+  }, [scrollToEx]);
   const [noteDraft, setNoteDraft] = useState(noteValue || "");
 
   useEffect(() => {
@@ -4098,7 +4141,7 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
           const { withNext: supersetWithNext, withPrev: supersetWithPrev } = supersetLinks(block.exercises, idx);
           const inSuperset = supersetWithNext || supersetWithPrev;
           return (
-            <div key={ex.id}>
+            <div key={ex.id} data-ex-id={ex.id} style={{ scrollMarginTop: 20, scrollMarginBottom: 90 }}>
               {supersetWithPrev && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, paddingLeft: 20, margin: "-2px 0 2px" }}>
                   <div style={{ width: 2, height: 14, background: "var(--superset)", borderRadius: 1 }} />
