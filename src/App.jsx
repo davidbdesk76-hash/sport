@@ -1,4 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { EXTRA_SESSIONS, libId, libNameOf, defaultsFor } from "./library.js";
+import { SessionSwapSheet, ExerciseSwapSheet, SwapIcon } from "./swap.jsx";
+import EvolutionScreen, { exerciseLoadSeries, summarize, LoadChart } from "./evolution.jsx";
+import CorpsView from "./corps.jsx";
 
 // Remplace le stockage propre à Claude par le localStorage du navigateur —
 // les données restent sur cet appareil/navigateur, comme une vraie appli web.
@@ -689,6 +693,7 @@ const STORAGE_KEY_ADMIN_SESSION = "admin-session:v1"; // jeton de session admin 
 const STORAGE_KEY_PROGRAM_CYCLE = "program-cycle:v1"; // dernier cycle de programme appliqué
 const STORAGE_KEY_FROZEN = "frozen:v1"; // jours gelés ["2026-11-05", ...] — comptent pour la flamme
 const FREEZES_PER_MONTH = 2; // nombre de gels autorisés par mois
+const STORAGE_KEY_DAY_SWAPS = "day-swaps:v1"; // { "2026-12-25": { session: "extra-bras"|blockId|null, ex: { exId: "Curl incliné" } } }
 const STORAGE_KEY_SERIES = "series:v1"; // { "2026-11-02": { exId: [{ reps: "12", kg: "25", done: true }, ...] } }
 const STORAGE_KEY_WATER = "water:v1"; // { "2026-09-12": 3 } — nombre de gourdes de 500ml par jour
 const WATER_GOAL_BOTTLES = 4; // 4 × 500ml = 2L par jour
@@ -780,19 +785,7 @@ function isTimedExercise(ex) {
   return /\d\s*(min|s)\b/i.test(String(ex.reps || ""));
 }
 
-// ---------- Historique des séries (source unique pour les volumes) ----------
-// Volume réel d'un exercice sur une séance : somme reps × kg des séries
-// cochées (les séries sans kg, au poids du corps ou chronométrées, ne
-// comptent pas).
-function rowsVolume(rows) {
-  return (rows || []).reduce((sum, r) => {
-    if (!r || !r.done) return sum;
-    const reps = toNumber(r.reps);
-    const kg = toNumber(r.kg);
-    return reps > 0 && kg > 0 && !/[a-z]/i.test(String(r.reps)) ? sum + reps * kg : sum;
-  }, 0);
-}
-
+// ---------- Historique des séries ----------
 function rowHasData(r) {
   return !!(r && (r.done || r.reps || r.kg));
 }
@@ -808,9 +801,6 @@ function pastSessionsFor(seriesLogs, exId, beforeIso = todayISO()) {
 }
 
 // Volume total d'une journée (tous exercices confondus).
-function dayVolume(seriesLogs, date) {
-  return Object.values((seriesLogs || {})[date] || {}).reduce((sum, rows) => sum + rowsVolume(rows), 0);
-}
 
 function formatKgFR(v) {
   return String(v || "").replace(".", ",");
@@ -828,9 +818,6 @@ function shortDateFR(iso) {
   return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "");
 }
 
-function formatVolume(kg) {
-  return `${Math.round(kg).toLocaleString("fr-FR")} kg`;
-}
 
 // Superset : l'exercice est-il relié au suivant / au précédent ?
 const SUPERSET_REST = "2 min"; // repos après le dernier exercice d'un superset
@@ -1273,6 +1260,7 @@ export default function SportApp() {
   const [waterIntake, setWaterIntake] = useState({});
   const [seriesLogs, setSeriesLogs] = useState({});
   const [frozenDays, setFrozenDays] = useState([]);
+  const [daySwaps, setDaySwaps] = useState({});
 
   const todayWaterCount = waterIntake[todayISO()] || 0;
   const setWaterFor = (count) => {
@@ -1621,6 +1609,18 @@ export default function SportApp() {
         const f = await storage.get(STORAGE_KEY_FROZEN);
         if (f) setFrozenDays(JSON.parse(f.value));
       } catch (e) {}
+      try {
+        const ds = await storage.get(STORAGE_KEY_DAY_SWAPS);
+        if (ds) {
+          // On garde les changements d'aujourd'hui et des jours à venir ;
+          // ceux des jours passés sont oubliés (tout redevient normal).
+          const all = JSON.parse(ds.value) || {};
+          const kept = {};
+          Object.keys(all).forEach((d) => { if (d >= todayISO()) kept[d] = all[d]; });
+          setDaySwaps(kept);
+          if (Object.keys(kept).length !== Object.keys(all).length) await storage.set(STORAGE_KEY_DAY_SWAPS, JSON.stringify(kept));
+        }
+      } catch (e) {}
       setLoading(false);
     })();
   }, []);
@@ -1800,6 +1800,94 @@ export default function SportApp() {
     persist(STORAGE_KEY_PROGRAM, next);
     setOpenDay(weekday);
     setView("jour");
+  };
+
+  // ---- Changer la séance / un exercice, pour un seul jour ----
+  // Le changement vaut pour la prochaine date de ce jour : aujourd'hui si
+  // c'est aujourd'hui, sinon le prochain samedi, lundi, etc.
+  const dateForWeekday = (weekday) => {
+    const d = new Date();
+    const idx = WEEKDAYS.indexOf(weekday);
+    const cur = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() + ((idx - cur + 7) % 7));
+    return localISO(d);
+  };
+  const saveSwaps = (weekday, daySwap) => {
+    const date = dateForWeekday(weekday);
+    const next = { ...daySwaps };
+    if (daySwap && (daySwap.session || Object.keys(daySwap.ex || {}).length)) next[date] = daySwap;
+    else delete next[date];
+    setDaySwaps(next);
+    persist(STORAGE_KEY_DAY_SWAPS, next);
+  };
+  const swapSession = (weekday, sessionId) => {
+    // Nouvelle séance : les changements d'exercices de l'ancienne sont effacés.
+    const planned = program.find((b) => b.weekday === weekday);
+    saveSwaps(weekday, { session: planned && planned.id === sessionId ? null : sessionId, ex: {} });
+  };
+  const revertSession = (weekday) => saveSwaps(weekday, null);
+  const swapExercise = (weekday, exId, name) => {
+    const cur = daySwaps[dateForWeekday(weekday)] || { session: null, ex: {} };
+    saveSwaps(weekday, { ...cur, ex: { ...(cur.ex || {}), [exId]: name } });
+  };
+  const revertExercise = (weekday, exId) => {
+    const cur = daySwaps[dateForWeekday(weekday)] || { session: null, ex: {} };
+    const ex = { ...(cur.ex || {}) };
+    delete ex[exId];
+    saveSwaps(weekday, { ...cur, ex });
+  };
+
+  // Retrouve l'id d'un exercice du programme portant ce nom (pour garder son
+  // historique) ; sinon un id stable tiré de la bibliothèque.
+  const idForName = (name) => {
+    const key = name.toLowerCase().replace(/\s*\(.*\)/, "").trim();
+    for (const b of program) {
+      const found = b.exercises.find((e) => e.name.toLowerCase().replace(/\s*\(.*\)/, "").trim() === key);
+      if (found) return found.id;
+    }
+    return libId(name);
+  };
+  const exerciseFromName = (name, base) => {
+    const id = idForName(name);
+    for (const b of program) {
+      const found = b.exercises.find((e) => e.id === id);
+      if (found) return { ...found, superset: undefined };
+    }
+    return { id, name, ...defaultsFor(name), ...(base ? {} : {}) };
+  };
+
+  // Séance réellement affichée pour un jour : celle du programme, ou la séance
+  // de remplacement choisie aujourd'hui, avec les exercices changés.
+  const effectiveBlock = (weekday) => {
+    const planned = program.find((b) => b.weekday === weekday);
+    const date = dateForWeekday(weekday);
+    const sw = daySwaps[date];
+    const isToday = weekday === todayWeekdayFR();
+    const when = isToday ? "aujourd'hui" : `${weekday.toLowerCase()} ${new Date(date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "")}`;
+    const base = { sessionId: planned ? planned.id : null, fromGroup: null, plannedGroup: planned ? planned.group : "Repos", when };
+    if (!sw) return { block: planned || null, swap: base };
+    let block = planned || null;
+    let fromGroup = null;
+    if (sw.session) {
+      const extra = EXTRA_SESSIONS.find((x) => x.id === sw.session);
+      const other = program.find((b) => b.id === sw.session);
+      const shell = planned || { id: `repos-${weekday}`, weekday };
+      if (extra) {
+        block = { ...shell, group: extra.group, exercises: extra.names.map((n) => exerciseFromName(n)) };
+        fromGroup = planned ? planned.group : "Repos";
+      } else if (other) {
+        block = { ...shell, group: other.group, exercises: other.exercises.map((e) => ({ ...e })) };
+        fromGroup = planned ? planned.group : "Repos";
+      }
+    }
+    const exSw = sw.ex || {};
+    if (block && Object.keys(exSw).length) {
+      block = {
+        ...block,
+        exercises: block.exercises.map((e) => (exSw[e.id] ? { ...exerciseFromName(exSw[e.id]), replaced: e } : e)),
+      };
+    }
+    return { block, swap: { ...base, sessionId: sw.session || base.sessionId, fromGroup } };
   };
 
   // Active / désactive un superset : relie l'exercice au suivant de la séance.
@@ -2063,7 +2151,7 @@ export default function SportApp() {
   const today = todayWeekdayFR();
   const streak = computeStreak();
   const validatedToday = validatedDays.includes(todayISO());
-  const tabViews = ["accueil", "evolution", "muscles", "chrono"];
+  const tabViews = ["accueil", "evolution", "corps", "muscles", "chrono"];
   const greeting = () => {
     const h = new Date().getHours();
     if (h < 5) return "Encore debout ?";
@@ -2074,6 +2162,7 @@ export default function SportApp() {
   const titles = {
     accueil: greeting(),
     evolution: "Ta progression",
+    corps: "Ton corps et tes repas",
     muscles: "Ce que tu travailles",
     chrono: "Minuteur de repos",
     nathan: "",
@@ -2111,7 +2200,11 @@ export default function SportApp() {
 
         {view === "accueil" && (
           <AccueilView
-            program={program}
+            program={program.map((b) => {
+              // Affiche la séance changée (Full bras…) à la place de celle prévue.
+              const e = effectiveBlock(b.weekday).block;
+              return e && e !== b ? { ...b, group: e.group, exercises: e.exercises } : b;
+            })}
             today={today}
             streak={streak}
             validatedDays={validatedDays}
@@ -2137,18 +2230,16 @@ export default function SportApp() {
         )}
 
         {view === "evolution" && (
-          <EvolutionView
+          <EvolutionScreen
             program={program}
             weightLogs={weightLogs}
             seriesLogs={seriesLogs}
-            streak={streak}
-            onOpenExercise={(day, exId) => {
-              setOpenDay(day);
-              setView("jour");
-              setPendingDetail(exId);
-            }}
+            renderThumb={(it) => <MachineThumb group={it.block.group} name={it.ex.name} size={42} />}
+            renderShare={({ prCount, upCount }) => <ShareRecapButton streak={streak} prCount={prCount} upCount={upCount} />}
           />
         )}
+
+        {view === "corps" && <CorpsView trainingDays={program.filter((b) => b.exercises && b.exercises.length).length || 4} />}
 
         {view === "muscles" && (
           <MusclesView program={program} validatedDays={validatedDays} today={today} />
@@ -2206,7 +2297,13 @@ export default function SportApp() {
           <JourView
             weekday={openDay}
             isToday={openDay === today}
-            block={sessionForDay(openDay)}
+            block={effectiveBlock(openDay).block}
+            swap={effectiveBlock(openDay).swap}
+            program={program}
+            onSwapSession={(id) => swapSession(openDay, id)}
+            onRevertSession={() => revertSession(openDay)}
+            onSwapExercise={(exId, name) => swapExercise(openDay, exId, name)}
+            onRevertExercise={(exId) => revertExercise(openDay, exId)}
             progress={progress}
             bumpSet={bumpSet}
             resetSet={resetSet}
@@ -2226,7 +2323,7 @@ export default function SportApp() {
             setNoteForToday={setNoteForToday}
             seriesLogs={seriesLogs}
             updateSeriesRow={updateSeriesRow}
-            toggleSuperset={toggleSuperset}
+            toggleSuperset={effectiveBlock(openDay).swap && effectiveBlock(openDay).swap.fromGroup ? null : toggleSuperset}
           />
         )}
 
@@ -2298,6 +2395,7 @@ function BottomNav({ active, onChange }) {
   const items = [
     { key: "accueil", label: "Jours", icon: "calendar" },
     { key: "evolution", label: "Évolution", icon: "chart" },
+    { key: "corps", label: "Corps", icon: "corps" },
     { key: "muscles", label: "Muscles", icon: "body" },
     { key: "chrono", label: "Chrono", icon: "timer" },
   ];
@@ -2340,6 +2438,13 @@ function NavIcon({ type, active }) {
         <line x1="5" y1="20" x2="5" y2="12" stroke={c} strokeWidth="2.5" strokeLinecap="round" />
         <line x1="12" y1="20" x2="12" y2="6" stroke={c} strokeWidth="2.5" strokeLinecap="round" />
         <line x1="19" y1="20" x2="19" y2="15" stroke={c} strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    );
+  if (type === "corps")
+    return (
+      <svg {...common}>
+        <path d="M4 7h16M4 17h16" stroke={c} strokeWidth="2" strokeLinecap="round" />
+        <path d="M8 4v6M16 14v6" stroke={c} strokeWidth="2" strokeLinecap="round" />
       </svg>
     );
   if (type === "timer")
@@ -2644,114 +2749,8 @@ const roundBtnStyle = {
 };
 
 // ---------- Évolution : vue d'ensemble de tous les poids suivis ----------
-function EvolutionView({ program, weightLogs, seriesLogs, streak, onOpenExercise }) {
-  const today = todayISO();
-  const rows = [];
-  program.forEach((block) => {
-    block.exercises.forEach((ex) => {
-      const history = (weightLogs[ex.id] || []).filter((h) => h.weight > 0);
-      // Dernière séance de cet exercice (aujourd'hui compris) : volume réel.
-      const sessions = pastSessionsFor(seriesLogs, ex.id, "9999");
-      const lastSession = sessions.find((sess) => sess.rows.some((x) => x && x.done)) || null;
-      // Exercices au poids du corps (tractions, dips…) : affichés aussi, sans charge.
-      if (history.length === 0 && !lastSession) return;
-      const weeks = weeklySeries(history);
-      const first = weeks.length ? weeks[0].weight : null;
-      const last = weeks.length ? weeks[weeks.length - 1].weight : null;
-      const maxEver = history.length ? Math.max(...history.map((h) => h.weight)) : null;
-      const lastVolume = lastSession ? rowsVolume(lastSession.rows) : 0;
-      rows.push({ ex, block, weeks, first, last, delta: last != null ? last - first : 0, isPR: last != null && last === maxEver && last > first, lastSession, lastVolume });
-    });
-  });
-
-  // Dernière séance (tous exercices) et semaine en cours, en volume réel.
-  const daysWithVolume = Object.keys(seriesLogs || {}).filter((d) => dayVolume(seriesLogs, d) > 0).sort();
-  const lastDay = daysWithVolume[daysWithVolume.length - 1] || null;
-  const lastDayVolume = lastDay ? dayVolume(seriesLogs, lastDay) : 0;
-  const monday = new Date();
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const mondayIso = localISO(monday);
-  const weekVolume = daysWithVolume.filter((d) => d >= mondayIso && d <= today).reduce((sum, d) => sum + dayVolume(seriesLogs, d), 0);
-  const prCount = rows.filter((r) => r.isPR).length;
-
-  if (rows.length === 0) {
-    return (
-      <div style={{ background: "var(--surface)", borderRadius: 14, padding: "34px 18px", textAlign: "center" }}>
-        <div style={{ fontSize: 28, marginBottom: 8 }}>📈</div>
-        <div style={{ fontFamily: "Inter", fontSize: 13.5, color: "var(--text-muted)" }}>
-          Aucune charge enregistrée pour l'instant. Ouvre un exercice dans ta séance du jour et écris ton évolution.
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
-        {[
-          { value: lastDayVolume ? formatVolume(lastDayVolume) : "—", label: lastDay ? `dernière séance (${shortDateFR(lastDay)})` : "dernière séance" },
-          { value: weekVolume ? formatVolume(weekVolume) : "—", label: "cette semaine" },
-          { value: String(prCount), label: prCount > 1 ? "records en cours" : "record en cours" },
-        ].map((t) => (
-          <div key={t.label} style={{ flex: 1, minWidth: 0, background: "var(--surface)", borderRadius: 12, padding: "12px 8px", textAlign: "center" }}>
-            <div style={{ fontFamily: "'Roboto Mono', monospace", fontWeight: 700, fontSize: 15, color: "var(--accent)", whiteSpace: "nowrap" }}>{t.value}</div>
-            <div style={{ fontFamily: "Inter", fontSize: 10, color: "var(--text-muted)", marginTop: 3, lineHeight: 1.3 }}>{t.label}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)", marginBottom: 14, lineHeight: 1.4 }}>
-        Volume = reps × kg des séries cochées.
-      </div>
-
-      <ShareRecapButton streak={streak} prCount={prCount} totalVolume={weekVolume} />
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 16 }}>
-        {rows.map((r, i) => (
-          <button
-            key={r.ex.id}
-            onClick={() => onOpenExercise(r.block.weekday, r.ex.id)}
-            style={{
-              textAlign: "left",
-              border: r.isPR ? "1px solid var(--accent)" : "none",
-              borderRadius: 14,
-              padding: "13px 14px",
-              background: "var(--surface)",
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              cursor: "pointer",
-              animation: `fadeInUp 0.3s ease ${i * 0.04}s both`,
-            }}
-          >
-            <MachineThumb group={r.block.group} name={r.ex.name} size={42} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <div style={{ fontFamily: "Inter", fontWeight: 600, fontSize: 13.5, color: "var(--text)" }}>{r.ex.name}</div>
-                {r.isPR && <span style={{ fontSize: 12 }}>🏆</span>}
-              </div>
-              <div style={{ fontFamily: "Inter", fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
-                {r.lastSession
-                  ? `${shortDateFR(r.lastSession.date)} : ${r.lastSession.rows.filter((x) => x && x.done).map(formatSetRow).join(" · ") || "aucune série cochée"}`
-                  : `${r.block.weekday} · ${r.block.group}`}
-              </div>
-            </div>
-            <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 14, fontWeight: 700, color: "var(--text)" }}>{r.last != null ? `${formatKgFR(r.last)}kg` : "PDC"}</div>
-              {r.delta !== 0 && (
-                <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 10.5, fontWeight: 700, color: r.delta > 0 ? "var(--accent)" : "var(--text-muted)" }}>
-                  {r.delta > 0 ? "▲" : "▼"} {Math.abs(r.delta)}kg
-                </div>
-              )}
-            </div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // Génère une image récap (canvas) et propose de la partager/télécharger.
-function ShareRecapButton({ streak, prCount, totalVolume }) {
+function ShareRecapButton({ streak, prCount, upCount }) {
   const canvasRef = useRef(null);
   const [busy, setBusy] = useState(false);
 
@@ -2778,7 +2777,7 @@ function ShareRecapButton({ streak, prCount, totalVolume }) {
     const stats = [
       { label: "Jours de série", value: `🔥 ${streak}` },
       { label: "Records battus", value: `🏆 ${prCount}` },
-      { label: "Volume cette semaine", value: formatVolume(totalVolume) },
+      { label: "Exercices en progrès", value: String(upCount || 0) },
     ];
     let y = 220;
     stats.forEach((s) => {
@@ -4030,8 +4029,10 @@ function SeriesTable({ ex, rows, last, onChange }) {
   );
 }
 
-function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearDay, onCreer, weights, setWeight, weightLogs, logEvolution, validateSession, validatedToday, initialDetail, onDetailOpened, noteValue, setNoteForToday, seriesLogs, updateSeriesRow, toggleSuperset, scrollToEx, onScrolledToEx }) {
+function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearDay, onCreer, weights, setWeight, weightLogs, logEvolution, validateSession, validatedToday, initialDetail, onDetailOpened, noteValue, setNoteForToday, seriesLogs, updateSeriesRow, toggleSuperset, scrollToEx, onScrolledToEx, swap, program, onSwapSession, onRevertSession, onSwapExercise, onRevertExercise }) {
   const [detailFor, setDetailFor] = useState(null);
+  const [sessionSheet, setSessionSheet] = useState(false);
+  const [exSheet, setExSheet] = useState(null);
 
   // Retour après le repos : on se replace sur l'exercice en cours.
   useEffect(() => {
@@ -4080,7 +4081,27 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
           Jour de repos — aucune séance programmée.
           <div style={{ marginTop: 10, fontSize: 12, fontStyle: "italic", color: "var(--text-muted)" }}>"{quote}"</div>
         </div>
+        {onSwapSession && (
+          <button
+            onClick={() => setSessionSheet(true)}
+            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", height: 46, marginTop: 12, border: "1.5px solid var(--accent)", borderRadius: 12, background: "transparent", color: "var(--accent)", fontFamily: "Inter", fontWeight: 700, fontSize: 13.5, cursor: "pointer" }}
+          >
+            <SwapIcon size={15} />
+            Faire une séance {swap ? (swap.when === "aujourd'hui" ? "aujourd'hui" : `ce ${swap.when}`) : ""}
+          </button>
+        )}
         <button onClick={onCreer} style={createBtnStyle}>+ Créer une séance pour {weekday}</button>
+        {sessionSheet && (
+          <SessionSwapSheet
+            weekday={weekday}
+            when={swap ? swap.when : "aujourd'hui"}
+            plannedGroup="Repos"
+            currentId={null}
+            program={program}
+            onPick={(id) => { onSwapSession(id); setSessionSheet(false); }}
+            onClose={() => setSessionSheet(false)}
+          />
+        )}
       </div>
     );
   }
@@ -4112,6 +4133,29 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
           </button>
         </div>
       </div>
+
+      {swap && swap.fromGroup && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(243,113,33,0.1)", border: "1px solid rgba(243,113,33,0.4)", borderRadius: 12, padding: "10px 12px", marginBottom: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 13, color: "var(--text)" }}>Séance changée pour {swap.when}</div>
+            <div style={{ fontFamily: "Inter", fontSize: 11.5, color: "var(--text-muted)", marginTop: 2 }}>
+              {block.group} au lieu {swap.fromGroup === "Repos" ? "du repos" : `de ${swap.fromGroup}`}. La semaine suivante : {swap.fromGroup === "Repos" ? "repos" : swap.fromGroup}.
+            </div>
+          </div>
+          <button onClick={onRevertSession} style={{ border: "none", background: "var(--accent)", color: "#12161A", borderRadius: 9, padding: "8px 11px", fontFamily: "Inter", fontWeight: 700, fontSize: 12, cursor: "pointer", flexShrink: 0 }}>
+            {swap.fromGroup === "Repos" ? "Revenir au repos" : `Revenir à ${swap.fromGroup}`}
+          </button>
+        </div>
+      )}
+      {onSwapSession && (
+        <button
+          onClick={() => setSessionSheet(true)}
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", height: 44, marginBottom: 14, border: "1.5px solid var(--accent)", borderRadius: 12, background: "transparent", color: "var(--accent)", fontFamily: "Inter", fontWeight: 700, fontSize: 13.5, cursor: "pointer" }}
+        >
+          <SwapIcon size={15} />
+          {swap && swap.fromGroup ? "Choisir une autre séance" : "Changer de séance"}
+        </button>
+      )}
 
       <div style={{ marginBottom: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
@@ -4218,6 +4262,23 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
                     💬 {ex.note}{supersetWithNext ? " · Sans repos : enchaîne avec l'exercice suivant" : supersetWithPrev ? ` · Repos ${SUPERSET_REST} après le superset` : ex.rest && ex.rest !== "—" ? ` · Repos ${ex.rest}` : ""}
                   </div>
                 )}
+                {ex.replaced && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, fontFamily: "Inter", fontSize: 11.5, color: "var(--accent)" }}>
+                    <span style={{ flex: 1 }}>Remplace « {ex.replaced.name} » {swap ? (swap.when === "aujourd'hui" ? "aujourd'hui" : `ce ${swap.when}`) : ""}</span>
+                    <button onClick={() => onRevertExercise(ex.replaced.id)} style={{ border: "none", background: "none", color: "var(--text-muted)", textDecoration: "underline", fontFamily: "Inter", fontSize: 11.5, cursor: "pointer", padding: "6px 0" }}>
+                      Remettre
+                    </button>
+                  </div>
+                )}
+                {onSwapExercise && !ex.simple && (
+                  <button
+                    onClick={() => setExSheet(ex)}
+                    style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, border: "1px solid var(--surface-raised)", background: "none", borderRadius: 9, padding: "7px 10px", fontFamily: "Inter", fontSize: 12, fontWeight: 700, color: "var(--text-muted)", cursor: "pointer", minHeight: 34 }}
+                  >
+                    <SwapIcon size={13} />
+                    Changer l'exercice
+                  </button>
+                )}
               </div>
               {supersetWithNext && (
                 <div style={{ height: 6, borderLeft: "2px dashed var(--superset)", marginLeft: 20, opacity: 0.6 }} />
@@ -4282,6 +4343,47 @@ function JourView({ weekday, isToday, block, progress, bumpSet, resetSet, clearD
         >
           {validatedToday ? "✅ Séance validée aujourd'hui" : allDone ? "🎉 Tout est fait — Valider la séance" : "✅ Valider la séance"}
         </button>
+      )}
+
+      {sessionSheet && (
+        <SessionSwapSheet
+          weekday={weekday}
+          when={swap ? swap.when : "aujourd'hui"}
+          plannedGroup={swap ? swap.plannedGroup : block.group}
+          currentId={swap ? swap.sessionId : block.id}
+          program={program}
+          onPick={(id) => { onSwapSession(id); setSessionSheet(false); try { window.scrollTo(0, 0); } catch (e) {} }}
+          onClose={() => setSessionSheet(false)}
+        />
+      )}
+      {exSheet && (
+        <ExerciseSwapSheet
+          when={swap ? swap.when : "aujourd'hui"}
+          current={exSheet}
+          lastFor={(name) => {
+            const pid = (() => {
+              const key = name.toLowerCase().replace(/\s*\(.*\)/, "").trim();
+              for (const b of program) {
+                const f = b.exercises.find((e) => e.name.toLowerCase().replace(/\s*\(.*\)/, "").trim() === key);
+                if (f) return f.id;
+              }
+              return libId(name);
+            })();
+            const last = pastSessionsFor(seriesLogs, pid, "9999").find((x) => x.rows.some((r) => r && r.done && r.kg));
+            if (!last) return null;
+            const rows = last.rows.filter((r) => r && r.done && r.kg);
+            const top = rows.reduce((a, r) => (toNumber(r.kg) > toNumber(a.kg) ? r : a), rows[0]);
+            return `${top.reps || "?"} × ${formatKgFR(top.kg)} kg`;
+          }}
+          onPick={(name) => {
+            const origId = exSheet.replaced ? exSheet.replaced.id : exSheet.id;
+            const origName = exSheet.replaced ? exSheet.replaced.name : exSheet.name;
+            if (name.toLowerCase() === origName.toLowerCase()) onRevertExercise(origId);
+            else onSwapExercise(origId, name);
+            setExSheet(null);
+          }}
+          onClose={() => setExSheet(null)}
+        />
       )}
 
       {detailExercise && (
@@ -4709,9 +4811,9 @@ function EvolutionPanel({ exercise, weightValue, setWeight, history, logEvolutio
   const [justPR, setJustPR] = useState(false);
   // Séances réelles de cet exercice (aujourd'hui compris), avec leurs séries.
   const sessions = pastSessionsFor(seriesLogs, exercise.id, "9999");
-  const withVolume = sessions.filter((sess) => rowsVolume(sess.rows) > 0);
-  const lastVolume = withVolume.length ? rowsVolume(withVolume[0].rows) : null;
-  const bestVolume = withVolume.length ? Math.max(...withVolume.map((sess) => rowsVolume(sess.rows))) : null;
+  const load = exerciseLoadSeries(exercise.id, { [exercise.id]: history }, seriesLogs, isTimedExercise(exercise));
+  const sum = summarize(load);
+  const unit = load.mode === "kg" ? " kg" : " reps";
 
   const handleSave = () => {
     const w = Number(weightValue);
@@ -4769,16 +4871,14 @@ function EvolutionPanel({ exercise, weightValue, setWeight, history, logEvolutio
         </div>
       )}
 
-      {lastVolume != null && (
-        <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
-          <div style={{ flex: 1, background: "var(--surface-raised)", borderRadius: 10, padding: "10px 12px" }}>
-            <div style={{ fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)" }}>Volume dernière séance</div>
-            <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{formatVolume(lastVolume)}</div>
-          </div>
-          <div style={{ flex: 1, background: "var(--surface-raised)", borderRadius: 10, padding: "10px 12px" }}>
-            <div style={{ fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)" }}>Meilleure séance</div>
-            <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{formatVolume(bestVolume)}</div>
-          </div>
+      {sum && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 18 }}>
+          {[["Dernière séance", formatKgFR(sum.now) + unit], ["Record", formatKgFR(sum.best) + unit], ["Depuis le début", (sum.now - sum.first > 0 ? "+" : "") + formatKgFR(Math.round((sum.now - sum.first) * 10) / 10) + unit]].map(([l, v]) => (
+            <div key={l} style={{ background: "var(--surface-raised)", borderRadius: 10, padding: "10px 10px" }}>
+              <div style={{ fontFamily: "Inter", fontSize: 10.5, color: "var(--text-muted)" }}>{l}</div>
+              <div style={{ fontFamily: "'Roboto Mono', monospace", fontSize: 15, fontWeight: 700, color: "var(--text)", whiteSpace: "nowrap" }}>{v}</div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -4801,10 +4901,10 @@ function EvolutionPanel({ exercise, weightValue, setWeight, history, logEvolutio
       )}
 
       <div style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 12, letterSpacing: "0.4px", color: "var(--text-muted)", marginBottom: 10, textTransform: "uppercase" }}>
-        Progression par séance
+        {load.mode === "reps" ? "Reps par séance" : "Charge par séance"}
       </div>
       <div className="track-bg" style={{ borderRadius: 16, padding: "16px 14px 10px", position: "relative", overflow: "hidden" }}>
-        <ProgressionChart weeks={weeks} />
+        <LoadChart points={load.points} unit={unit} />
       </div>
     </div>
   );
