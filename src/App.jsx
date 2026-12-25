@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { EXTRA_SESSIONS, libId, libNameOf, defaultsFor } from "./library.js";
 import { SessionSwapSheet, ExerciseSwapSheet, SwapIcon } from "./swap.jsx";
 import EvolutionScreen, { exerciseLoadSeries, summarize, LoadChart } from "./evolution.jsx";
@@ -1245,6 +1246,65 @@ function TallyMarks({ done, total }) {
   return <div style={{ display: "flex", alignItems: "flex-end" }}>{strokes}</div>;
 }
 
+// ---------- Carte de salle de Nathan (QR code d'accès) ----------
+// Affichée seulement quand le programme NathanFourmi est chargé.
+const GYM_CARD = { code: "F214835388", size: 21, path: "M0 0.5h7m1 0h2m1 0h2m1 0h7m-21 1h1m5 0h1m1 0h1m5 0h1m5 0h1m-21 1h1m1 0h3m1 0h1m2 0h2m1 0h1m1 0h1m1 0h3m1 0h1m-21 1h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h1m1 0h3m1 0h1m-21 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-21 1h1m5 0h1m1 0h5m1 0h1m5 0h1m-21 1h7m1 0h1m1 0h1m1 0h1m1 0h7m-12 1h2m-8 1h1m2 0h1m2 0h1m2 0h1m2 0h3m1 0h2m-17 1h1m3 0h1m1 0h1m1 0h4m1 0h1m-18 1h3m1 0h4m2 0h2m1 0h2m3 0h1m1 0h1m-21 1h1m1 0h2m1 0h1m3 0h2m1 0h1m1 0h2m1 0h1m1 0h1m-20 1h1m1 0h2m2 0h4m1 0h2m3 0h1m-9 1h3m1 0h3m2 0h1m2 0h1m-21 1h7m8 0h3m-18 1h1m5 0h1m-7 1h1m1 0h3m1 0h1m3 0h1m3 0h1m2 0h2m1 0h1m-21 1h1m1 0h3m1 0h1m1 0h4m3 0h2m1 0h3m-21 1h1m1 0h3m1 0h1m3 0h1m1 0h2m2 0h1m3 0h1m-21 1h1m5 0h1m2 0h4m5 0h1m1 0h1m-21 1h7m2 0h1m1 0h8" };
+
+function GymQr({ size = 220 }) {
+  const q = 4; // marge blanche autour du code, nécessaire pour la lecture
+  return (
+    <svg width={size} height={size} viewBox={`${-q} ${-q} ${GYM_CARD.size + 2 * q} ${GYM_CARD.size + 2 * q}`} shapeRendering="crispEdges" role="img" aria-label={`QR code de la carte de salle ${GYM_CARD.code}`} style={{ display: "block", background: "#FFFFFF" }}>
+      <rect x={-q} y={-q} width={GYM_CARD.size + 2 * q} height={GYM_CARD.size + 2 * q} fill="#FFFFFF" />
+      <path d={GYM_CARD.path} stroke="#000000" strokeWidth="1" fill="none" />
+    </svg>
+  );
+}
+
+function GymCardTile() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    // Garde l'écran allumé pendant que la borne lit le code.
+    let lock = null;
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => { lock = l; }).catch(() => {}); } catch (e) {}
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); try { lock && lock.release(); } catch (e) {} };
+  }, [open]);
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", background: "var(--surface)", border: "1px solid var(--surface-raised)", borderRadius: 14, padding: "10px 12px", marginBottom: 14, cursor: "pointer", color: "var(--text)" }}
+      >
+        <span style={{ borderRadius: 6, overflow: "hidden", border: "2px solid var(--accent)", flexShrink: 0 }}><GymQr size={44} /></span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontFamily: "Inter", fontWeight: 700, fontSize: 14 }}>Ma carte de salle</span>
+          <span style={{ display: "block", fontFamily: "'Roboto Mono', monospace", fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{GYM_CARD.code}</span>
+        </span>
+        <span style={{ fontFamily: "Inter", fontWeight: 700, fontSize: 12.5, color: "var(--accent)", flexShrink: 0 }}>Afficher</span>
+      </button>
+      {open && createPortal(
+        <div
+          onClick={() => setOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Carte de salle"
+          style={{ position: "fixed", inset: 0, zIndex: 80, background: "#FFFFFF", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, padding: 24, fontFamily: "Inter, sans-serif", color: "#12161A" }}
+        >
+          <div style={{ fontWeight: 700, fontSize: 18 }}>Carte de salle</div>
+          <div style={{ padding: 10, border: "6px solid #F37121", borderRadius: 14, background: "#FFFFFF" }}>
+            <GymQr size={Math.min(300, typeof window !== "undefined" ? window.innerWidth - 90 : 300)} />
+          </div>
+          <div style={{ fontFamily: "'Roboto Mono', monospace", fontWeight: 700, fontSize: 20, letterSpacing: 1 }}>{GYM_CARD.code}</div>
+          <div style={{ fontSize: 13, color: "#5B636C", textAlign: "center", maxWidth: 280, lineHeight: 1.4 }}>Monte la luminosité et présente l'écran à la borne. Touche l'écran pour fermer.</div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
 export default function SportApp() {
   const [view, setView] = useState("accueil"); // accueil | jour | creer
   const [openDay, setOpenDay] = useState(null);
@@ -2197,6 +2257,8 @@ export default function SportApp() {
             </button>
           )}
         </div>
+
+        {view === "accueil" && program.some((b) => b.nathan) && <GymCardTile />}
 
         {view === "accueil" && (
           <AccueilView
